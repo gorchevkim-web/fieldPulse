@@ -1,0 +1,56 @@
+# Android store lanes (Fastlane "supply" = Google Play upload).
+# Needs a Play Console account + service account (PLAY_SERVICE_ACCOUNT_JSON). Not runnable without it.
+#
+#   fastlane deploy rollout:0.1     upload the prod AAB to production at 10%
+#   fastlane rollout to:0.5         widen the rollout (10% -> 50% -> 1.0)
+#   fastlane halt                   STOP the rollout (bad release)
+#   fastlane resume                 continue a halted rollout
+#   fastlane internal               upload to internal testing (QA) instead
+default_platform(:android)
+
+AAB = Dir["../dist/*/app-prod-release.aab"].max_by { |f| File.mtime(f) }
+
+platform :android do
+  desc "Upload prod build to Production with a staged rollout (default 10%)"
+  lane :deploy do |options|
+    UI.user_error!("Run ./scripts/build-release.sh first") unless AAB
+    supply(
+      track: "production",
+      aab: AAB,
+      rollout: (options[:rollout] || "0.1").to_s, # 10% of users first
+      release_status: "inProgress",               # = staged rollout
+      mapping: File.join(File.dirname(AAB), "mapping.txt"), # Play Console crash deobfuscation
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      # "What's new" text: fastlane/metadata/android/<lang>/changelogs/<versionCode>.txt
+    )
+  end
+
+  desc "Upload to the internal testing track (QA / UAT)"
+  lane :internal do
+    supply(track: "internal", aab: AAB, release_status: "completed",
+           skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+
+  desc "Widen the production rollout, e.g. fastlane rollout to:0.5"
+  lane :rollout do |options|
+    supply(track: "production", rollout: options[:to].to_s, release_status: "inProgress",
+           skip_upload_aab: true, skip_upload_apk: true, skip_upload_metadata: true,
+           skip_upload_changelogs: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+
+  desc "HALT the production rollout: no new users get the bad version"
+  lane :halt do
+    supply(track: "production", release_status: "halted",
+           skip_upload_aab: true, skip_upload_apk: true, skip_upload_metadata: true,
+           skip_upload_changelogs: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+
+  desc "Resume a halted rollout"
+  lane :resume do
+    supply(track: "production", release_status: "inProgress",
+           skip_upload_aab: true, skip_upload_apk: true, skip_upload_metadata: true,
+           skip_upload_changelogs: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+end

@@ -1,0 +1,3 @@
+# Google Play service account key: provided by env var / CI secret, never committed.
+json_key_data_raw(ENV["PLAY_SERVICE_ACCOUNT_JSON"])
+package_name("com.fieldpulse.app")

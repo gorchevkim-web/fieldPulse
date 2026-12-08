@@ -1,0 +1,70 @@
+# iOS store lanes. Need a paid Apple Developer account, so they are configured but not run here.
+#
+#   fastlane certificates          download cert + profiles with match (read-only, CI-safe)
+#   fastlane certificates_admin    create/renew them (once a year, admin only)
+#   fastlane build                 archive + export a signed IPA for prod (scheme "prod")
+#   fastlane beta                  build + upload to TestFlight (pilot)
+#   fastlane release               submit to App Store with PHASED RELEASE (1%,2%,5%,10%,20%,50%,100% over 7 days)
+default_platform(:ios)
+
+def api_key
+  # App Store Connect API key (no 2FA prompts on CI). Values from CI secrets.
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_content: ENV["ASC_KEY_P8"],
+  )
+end
+
+platform :ios do
+  lane :certificates do
+    setup_ci if ENV["CI"]
+    match(type: "appstore", readonly: true, api_key: api_key)
+  end
+
+  lane :certificates_admin do
+    match(type: "appstore", readonly: false, api_key: api_key)
+  end
+
+  lane :build do
+    certificates
+    name = sh("../../scripts/version.sh name").strip
+    code = sh("../../scripts/version.sh code").strip
+    # Flutter compiles Dart + sets version; then gym archives and exports the IPA.
+    sh("cd ../.. && flutter build ios --release --flavor prod --no-codesign " \
+       "--dart-define-from-file=config/prod.json --build-name=#{name} --build-number=#{code} " \
+       "--obfuscate --split-debug-info=build/symbols/ios-#{code}")
+    update_code_signing_settings(
+      path: "Runner.xcodeproj", use_automatic_signing: false, targets: ["Runner"],
+      build_configurations: ["Release-prod"], code_sign_identity: "Apple Distribution",
+      profile_name: "match AppStore com.fieldpulse.app", team_id: ENV["FP_APPLE_TEAM_ID"],
+    )
+    gym(
+      workspace: "Runner.xcworkspace", scheme: "prod", configuration: "Release-prod",
+      export_method: "app-store", output_directory: "../dist/ios-#{name}-#{code}",
+      include_symbols: true, # dSYM for Sentry
+    )
+    # dSYM -> Sentry so native iOS crashes are readable (Dart symbols: sentry_dart_plugin).
+    sentry_debug_files_upload(path: lane_context[SharedValues::DSYM_OUTPUT_PATH]) if ENV["SENTRY_AUTH_TOKEN"]
+  end
+
+  lane :beta do
+    build
+    pilot(api_key: api_key, skip_waiting_for_build_processing: true,
+          changelog: File.read(Dir["../../dist/*/release-notes.txt"].max_by { |f| File.mtime(f) }))
+  end
+
+  lane :release do
+    build
+    deliver(
+      api_key: api_key,
+      submit_for_review: true,
+      automatic_release: true,
+      phased_release: true,        # staged rollout: Apple widens it over 7 days
+      force: true,
+      skip_screenshots: true,
+      skip_metadata: false,
+      precheck_include_in_app_purchases: false,
+    )
+  end
+end

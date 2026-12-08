@@ -1,0 +1,21 @@
+# Lint rules checked by `flutter analyze` (locally and in CI).
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - lib/l10n/app_localizations*.dart # generated
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    # Kept simple for readability: a plain `if` is easier for new developers than `?value`.
+    use_null_aware_elements: false
+    prefer_initializing_formals: false
+    always_declare_return_types: true
+    avoid_print: true
+    cancel_subscriptions: true
+    close_sinks: true
+    prefer_final_locals: true
+    unawaited_futures: true

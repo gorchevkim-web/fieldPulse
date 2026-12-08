@@ -1,0 +1,8 @@
+# fastlane match: keeps the Distribution certificate + provisioning profiles ENCRYPTED in a
+# private git repo, so every developer and CI uses the same ones (no "works on my Mac").
+# Decryption password: MATCH_PASSWORD env var / CI secret. Never committed.
+git_url(ENV["FP_MATCH_GIT_URL"])        # e.g. git@github.com:fieldpulse/ios-certificates.git
+storage_mode("git")
+type("appstore")                        # Apple Distribution cert + App Store profiles
+app_identifier(["com.fieldpulse.app", "com.fieldpulse.app.staging", "com.fieldpulse.app.dev"])
+readonly(true)                          # CI never creates certs; only `fastlane certificates_admin` does
