@@ -5,8 +5,20 @@ import '../app_view_model.dart';
 
 /// State for the Today tab: today's check-ins (from the local DB) and their sync status.
 class TodayViewModel extends ChangeNotifier {
-  TodayViewModel(this.app);
+  TodayViewModel(this.app) {
+    // When a background sync finishes, the app notifies -> reload so "Sent" appears by itself.
+    app.addListener(load);
+  }
   final AppViewModel app;
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    app.removeListener(load);
+    super.dispose();
+  }
 
   List<CheckIn> visits = [];
   int unsynced = 0;
@@ -17,7 +29,7 @@ class TodayViewModel extends ChangeNotifier {
     if (s == null) return;
     visits = await app.services.checkIns.today(s.repId);
     unsynced = await app.services.checkIns.unsyncedCount(s.repId);
-    notifyListeners();
+    if (!_disposed) notifyListeners(); // screen may have closed while loading
   }
 
   /// Returns how many were sent.

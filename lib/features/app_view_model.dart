@@ -67,7 +67,11 @@ class AppViewModel extends ChangeNotifier with WidgetsBindingObserver {
       services.checkIns
           .syncNow(s.repId)
           .then((r) {
-            if (r.needsLogin) onUnauthorized();
+            if (r.needsLogin) {
+              onUnauthorized();
+            } else if (r.sent > 0) {
+              notifyListeners(); // lets the Today tab refresh its statuses
+            }
           })
           .catchError((_) {}),
     );
