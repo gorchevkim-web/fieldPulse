@@ -1,0 +1,57 @@
+# RELEASE: runs when a version tag is pushed (git tag v1.2.0 && git push origin v1.2.0).
+# Builds the signed prod App Bundle and uploads it to Play at 10% staged rollout.
+# Secrets (Settings > Secrets and variables > Actions), never in the repo:
+#   FP_UPLOAD_KEYSTORE_BASE64, FP_UPLOAD_KEYSTORE_PASSWORD, FP_UPLOAD_KEY_ALIAS, FP_UPLOAD_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON, SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      rollout:
+        description: "Staged rollout fraction for production (0.1 = 10%)"
+        default: "0.1"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    environment: production # requires a manual approval in GitHub before it runs
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for release notes
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "3.47.5", channel: stable, cache: true }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3", bundler-cache: true, working-directory: android }
+
+      - name: Restore upload keystore from secret
+        run: |
+          echo "${{ secrets.FP_UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "FP_UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed prod bundle
+        env:
+          FP_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.FP_UPLOAD_KEYSTORE_PASSWORD }}
+          FP_UPLOAD_KEY_ALIAS: ${{ secrets.FP_UPLOAD_KEY_ALIAS }}
+          FP_UPLOAD_KEY_PASSWORD: ${{ secrets.FP_UPLOAD_KEY_PASSWORD }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        run: ./scripts/build-release.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: dist/
+
+      - name: Upload to Play (production, staged rollout)
+        working-directory: android
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: bundle exec fastlane deploy rollout:${{ github.event.inputs.rollout || '0.1' }}
