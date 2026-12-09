@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "staging",
+  "API_BASE_URL": "http://10.0.2.2:4010",
+  "SENTRY_DSN": "",
+  "CERT_PINS": ""
+}
