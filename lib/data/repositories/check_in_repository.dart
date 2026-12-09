@@ -141,5 +141,12 @@ class CheckInRepository {
     await syncNow(repId);
   }
 
+  /// "Sync now" button: the rep asked, so skip the backoff wait for failed rows.
+  /// Automatic (background) syncs keep the backoff to save battery and data.
+  Future<SyncResult> syncAllNow(String repId) async {
+    await queue.retryAllNow(repId);
+    return syncNow(repId);
+  }
+
   Future<int> unsyncedCount(String repId) => queue.countUnsynced(repId);
 }

@@ -39,7 +39,7 @@ class TodayViewModel extends ChangeNotifier {
     syncing = true;
     notifyListeners();
     try {
-      final r = await app.services.checkIns.syncNow(s.repId);
+      final r = await app.services.checkIns.syncAllNow(s.repId);
       if (r.needsLogin) app.onUnauthorized();
       return r.sent;
     } finally {
