@@ -105,6 +105,11 @@ class _StoresScreenState extends State<StoresScreen> {
                           child: Semantics(
                             button: true,
                             label: t.checkInAt(item.store.displayName(lang)),
+                            // excludeSemantics hides the button's own tap action,
+                            // so give TalkBack / VoiceOver the tap here.
+                            onTap: vm.checkingInStoreId == null
+                                ? () => _checkIn(item)
+                                : null,
                             excludeSemantics: true,
                             child: FilledButton.icon(
                               key: Key('checkin.${item.store.id}'),
