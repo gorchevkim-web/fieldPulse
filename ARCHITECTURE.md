@@ -75,7 +75,8 @@ The rule that matters most: **payroll pays per check-in, so a check-in must neve
    `1 row changed`. Inside one isolate, concurrent `syncNow()` calls share one run.
 7. **App killed mid-send:** rows stuck in `syncing` are reset to `pending` on next start (safe thanks to the key).
 8. **Order:** oldest first. **Scope:** only the logged-in rep's rows. Logout never deletes unsent check-ins.
-9. **Double tap / duplicate visit:** a second check-in at the same store within 10 minutes is blocked locally.
+9. **One check-in per store per day:** after a check-in, the store shows *Checked in* and a second one the same
+   day is blocked locally (a check-in the server rejected does not count).
 10. **Device clock:** `checkedInAt` is the phone time; the server also records `serverReceivedAt`, so payroll can
     detect a wrong phone clock. The difference is reported as `sync_delay`.
 
