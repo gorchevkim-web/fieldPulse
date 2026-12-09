@@ -40,6 +40,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await app.logout();
   }
 
+  Future<void> _moveDemoStores() async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await widget.app.services.stores.resetDemoPlacement();
+    messenger.showSnackBar(SnackBar(content: Text(t.demoStoresMoved)));
+  }
+
   Future<void> _setMode(LocationMode m) async {
     widget.app.services.location.mode = m;
     await widget.app.services.settings.setLocationMode(m);
@@ -127,6 +134,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
+                  if (services.location.mode == LocationMode.realGps) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      t.demoStoresHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('demo.moveStores'),
+                      onPressed: _moveDemoStores,
+                      icon: const Icon(Icons.my_location),
+                      label: Text(t.demoStoresHere),
+                    ),
+                  ],
                 ],
               ),
             ),

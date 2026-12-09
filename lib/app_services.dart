@@ -74,7 +74,12 @@ class AppServices {
       env: env,
       telemetry: telemetry,
       auth: auth,
-      stores: StoreRepository(api: api, cache: cache, location: location),
+      stores: StoreRepository(
+        api: api,
+        cache: cache,
+        location: location,
+        placeStoresAroundRep: env.allowLocationOverride,
+      ),
       checkIns: CheckInRepository(
         queue: queue,
         engine: engine,

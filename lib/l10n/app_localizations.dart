@@ -212,6 +212,18 @@ abstract class AppLocalizations {
   /// **'Getting your location…'**
   String get checkingIn;
 
+  /// No description provided for @checkedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get checkedIn;
+
+  /// No description provided for @alreadyCheckedInAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already checked in today at {store}'**
+  String alreadyCheckedInAt(String store);
+
   /// No description provided for @metersAway.
   ///
   /// In en, this message translates to:
@@ -251,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockAlreadyCheckedIn.
   ///
   /// In en, this message translates to:
-  /// **'You already checked in at this store in the last 10 minutes.'**
+  /// **'You already checked in at this store today.'**
   String get blockAlreadyCheckedIn;
 
   /// No description provided for @blockLocationOff.
@@ -457,6 +469,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pretend I am 550 m away'**
   String get locationFarAway;
+
+  /// No description provided for @demoStoresHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With real GPS, the demo stores are placed around your location.'**
+  String get demoStoresHint;
+
+  /// No description provided for @demoStoresHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Move demo stores to my location'**
+  String get demoStoresHere;
+
+  /// No description provided for @demoStoresMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo stores moved to your location.'**
+  String get demoStoresMoved;
 
   /// No description provided for @appVersion.
   ///

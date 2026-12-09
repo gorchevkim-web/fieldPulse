@@ -234,6 +234,16 @@ void main() {
       await tapKey(tester, 'checkin.st-101');
       expect(find.text('Checked in and sent'), findsOneWidget);
     });
+    testWidgets('Settings: real GPS shows "Move demo stores to my location"', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapKey(tester, 'tab.settings');
+      expect(find.byKey(const Key('demo.moveStores')), findsNothing);
+      await tapText(tester, 'Real GPS');
+      await tapKey(tester, 'demo.moveStores');
+      expect(find.text('Demo stores moved to your location.'), findsOneWidget);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -249,23 +259,66 @@ void main() {
       expect(find.text('Carrefour MoE'), findsOneWidget);
     });
 
-    testWidgets('double tap at the same store does not create a duplicate', (
+    testWidgets('already checked in today: button shows "Checked in", no 2nd', (
       tester,
     ) async {
       await pumpApp(tester);
       await tapKey(tester, 'checkin.st-101');
       await clearMessages(tester);
-      await tapKey(tester, 'checkin.st-101');
+
+      // The button changes to a disabled "Checked in"; tapping it does nothing.
+      final done = find.byKey(const Key('checkin.st-101'));
       expect(
-        find.text(
-          'You already checked in at this store in the last 10 minutes.',
+        find.descendant(of: done, matching: find.text('Checked in')),
+        findsOneWidget,
+      );
+      await tester.tap(done, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(api.sentKeys, hasLength(1));
+
+      // Other stores can still be checked in.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('checkin.st-102')),
+          matching: find.text('Check in'),
         ),
         findsOneWidget,
       );
-      expect(api.sentKeys, hasLength(1));
-      await clearMessages(tester);
+
       await tapKey(tester, 'tab.today');
       expect(find.text('Carrefour MoE'), findsOneWidget);
+    });
+
+    testWidgets('"Checked in" is remembered after restarting the app', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapKey(tester, 'checkin.st-101');
+      await clearMessages(tester);
+      await pumpApp(tester, freshServices: false);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('checkin.st-101')),
+          matching: find.text('Checked in'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('screen reader: checked-in store is announced as done', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await tapKey(tester, 'checkin.st-101');
+      await clearMessages(tester);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Already checked in today at Carrefour MoE'),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
 
     testWidgets('failed retries, then sync: the server gets it exactly once', (

@@ -48,19 +48,22 @@ void main() {
     },
   );
 
-  test('double tap at the same store within 10 minutes is blocked', () async {
-    final t = await buildTestServices();
-    await t.services.checkIns.checkIn(
-      repId: 'rep-001',
-      store: testStores.first,
-    );
-    final second = await t.services.checkIns.checkIn(
-      repId: 'rep-001',
-      store: testStores.first,
-    );
-    expect(second.block, CheckInBlock.alreadyCheckedIn);
-    expect(await t.services.checkIns.today('rep-001'), hasLength(1));
-  });
+  test(
+    'second check-in at the same store on the same day is blocked',
+    () async {
+      final t = await buildTestServices();
+      await t.services.checkIns.checkIn(
+        repId: 'rep-001',
+        store: testStores.first,
+      );
+      final second = await t.services.checkIns.checkIn(
+        repId: 'rep-001',
+        store: testStores.first,
+      );
+      expect(second.block, CheckInBlock.alreadyCheckedIn);
+      expect(await t.services.checkIns.today('rep-001'), hasLength(1));
+    },
+  );
 
   test('a different store is allowed right after', () async {
     final t = await buildTestServices();
@@ -71,4 +74,57 @@ void main() {
     );
     expect(r.isSaved, isTrue);
   });
+
+  CheckIn earlier(DateTime at, {SyncStatus status = SyncStatus.synced}) =>
+      CheckIn(
+        id: 'old-${at.millisecondsSinceEpoch}',
+        repId: 'rep-001',
+        storeId: testStores.first.id,
+        storeName: testStores.first.name,
+        lat: testStores.first.lat,
+        lng: testStores.first.lng,
+        accuracyM: 5,
+        distanceM: 10,
+        checkedInAt: at.toUtc(),
+        status: status,
+      );
+
+  test('a check-in from yesterday does not block today', () async {
+    final t = await buildTestServices();
+    final now = DateTime.now();
+    final yesterday = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(hours: 2));
+    await t.services.checkIns.queue.add(earlier(yesterday));
+    final r = await t.services.checkIns.checkIn(
+      repId: 'rep-001',
+      store: testStores.first,
+    );
+    expect(r.isSaved, isTrue);
+  });
+
+  test('a check-in rejected by the server does not block a new one', () async {
+    final t = await buildTestServices();
+    await t.services.checkIns.queue.add(
+      earlier(DateTime.now(), status: SyncStatus.rejected),
+    );
+    final r = await t.services.checkIns.checkIn(
+      repId: 'rep-001',
+      store: testStores.first,
+    );
+    expect(r.isSaved, isTrue);
+  });
+
+  test(
+    'checked-in store ids for today drive the "Checked in" button',
+    () async {
+      final t = await buildTestServices();
+      await t.services.checkIns.checkIn(repId: 'rep-001', store: testStores[0]);
+      expect(await t.services.checkIns.checkedInStoreIdsToday('rep-001'), {
+        testStores[0].id,
+      });
+    },
+  );
 }
