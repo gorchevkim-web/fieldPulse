@@ -5,8 +5,8 @@ info:
   description: |
     Mock backend for the FieldPulse field-sales app.
     Run locally with:  npx @stoplight/prism-cli mock mock-api/fieldpulse-mock-api.yaml
-    NOTE: written from the assignment brief because the original spec file was not supplied.
-    Replace with the official spec when available; endpoint shapes are isolated in lib/data/api/.
+    Designed and written for this project from the assignment brief (as agreed with the client).
+    Endpoint shapes are isolated in lib/data/api/.
 servers:
   - url: http://localhost:4010
 security:

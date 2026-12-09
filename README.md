@@ -41,9 +41,10 @@ Try it: `curl http://localhost:4010/app-config`
 
 Login with any email and a password of at least 6 characters (e.g. `rep@fieldpulse.test` / `secret123`).
 
-> The official `fieldpulse-mock-api.yaml` was not supplied with the brief, so `mock-api/fieldpulse-mock-api.yaml`
-> was written from the brief. To use the official file, replace it (same path) and adjust
-> `lib/data/api/fieldpulse_api.dart` and the `fromJson` methods in `lib/domain/models/` if field names differ.
+> As agreed with the client, the OpenAPI spec `mock-api/fieldpulse-mock-api.yaml` and the mock API were designed
+> and written as part of this project, from the brief. All endpoint mapping lives in
+> `lib/data/api/fieldpulse_api.dart` and the `fromJson` methods in `lib/domain/models/`, so a change to the
+> contract touches only those places.
 
 ## 3. Run each environment
 

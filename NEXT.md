@@ -2,9 +2,6 @@
 
 ## Skipped / not possible in this setup
 
-* **Official mock API spec** was not supplied. `mock-api/fieldpulse-mock-api.yaml` was written from the brief.
-  When the official file arrives: replace it, compare field names, adjust `fieldpulse_api.dart` and the
-  `fromJson` methods (all API mapping is in those places).
 * **Store upload** (Fastlane `supply` / `pilot` / `deliver`) is written and configured, but can't run without
   Google Play and Apple developer accounts.
 * **iOS signing** is configured (match, schemes, Fastfile) but not executed: no paid Apple account, and this was built
@@ -32,7 +29,7 @@
 
 ## With another week
 
-1. Run against the official spec; contract tests in CI (Prism validation proxy against the spec).
+1. Contract tests in CI (Prism validation proxy against `mock-api/fieldpulse-mock-api.yaml`).
 2. Real device testing on a low/mid Android 8 phone: cold start numbers, battery, offline in the field.
 3. Refresh tokens + silent re-login; encrypt the SQLite DB (SQLCipher) for lost/stolen phones.
 4. Play Integrity / App Attest token on check-in so the server can trust the device.
