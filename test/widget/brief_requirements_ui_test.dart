@@ -244,6 +244,17 @@ void main() {
       await tapKey(tester, 'demo.moveStores');
       expect(find.text('Demo stores moved to your location.'), findsOneWidget);
     });
+    testWidgets('Settings: test crash button says when no Sentry key is set', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapKey(tester, 'tab.settings');
+      await tapKey(tester, 'demo.testCrash');
+      expect(
+        find.text('Crash reporting key (Sentry DSN) is not set in this build.'),
+        findsOneWidget,
+      );
+    });
   });
 
   // ---------------------------------------------------------------------------

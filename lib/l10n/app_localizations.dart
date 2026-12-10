@@ -488,6 +488,24 @@ abstract class AppLocalizations {
   /// **'Demo stores moved to your location.'**
   String get demoStoresMoved;
 
+  /// No description provided for @testCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test crash report'**
+  String get testCrash;
+
+  /// No description provided for @testCrashSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test crash sent. It appears in Sentry within a minute.'**
+  String get testCrashSent;
+
+  /// No description provided for @crashKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting key (Sentry DSN) is not set in this build.'**
+  String get crashKeyMissing;
+
   /// No description provided for @appVersion.
   ///
   /// In en, this message translates to:

@@ -257,6 +257,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get demoStoresMoved => 'تم نقل المتاجر التجريبية إلى موقعك.';
 
   @override
+  String get testCrash => 'إرسال تقرير عطل تجريبي';
+
+  @override
+  String get testCrashSent =>
+      'تم إرسال العطل التجريبي. سيظهر في Sentry خلال دقيقة.';
+
+  @override
+  String get crashKeyMissing =>
+      'مفتاح تقارير الأعطال (Sentry DSN) غير مضبوط في هذا الإصدار.';
+
+  @override
   String appVersion(String version, String env) {
     return 'الإصدار $version ($env)';
   }
