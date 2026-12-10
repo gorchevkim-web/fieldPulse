@@ -67,9 +67,11 @@ Installable APKs for testers:
 
 iOS (Mac): `flutter run --flavor dev --dart-define-from-file=config/dev.json` (schemes `dev`, `staging`, `prod`).
 
-**Demo tip:** the mock stores are in Dubai. In dev/staging, **Settings → Demo location** lets you
-pretend to be *at the store* (check-in accepted) or *550 m away* (rejected by the 200 m rule).
-This switch does not exist in prod builds.
+**Demo tip:** the mock stores are in Dubai. In dev/staging with **Real GPS** (the default), the app places them
+around the phone's location the first time the list loads, keeping their distances from each other, so the
+200 m rule works with real GPS anywhere (on an emulator, move the location in *Extended controls → Location*).
+**Settings → Move demo stores to my location** places them again. **Settings → Demo location** can also
+pretend to be *at the store* or *550 m away*. None of this exists in prod builds.
 
 ## 4. Tests and lint (same as CI)
 

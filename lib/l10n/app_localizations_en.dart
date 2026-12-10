@@ -253,6 +253,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoStoresMoved => 'Demo stores moved to your location.';
 
   @override
+  String get testCrash => 'Send a test crash report';
+
+  @override
+  String get testCrashSent =>
+      'Test crash sent. It appears in Sentry within a minute.';
+
+  @override
+  String get crashKeyMissing =>
+      'Crash reporting key (Sentry DSN) is not set in this build.';
+
+  @override
   String appVersion(String version, String env) {
     return 'Version $version ($env)';
   }

@@ -95,7 +95,7 @@ Android Keystore / iOS Keychain, not in plain files).
 Settings → *Demo location* → **Pretend I am 550 m away** → Stores → *Check in*
 → red message: "You are 556 m from the store. Check-in is allowed within 200 m."
 Settings → **Pretend I am at the store** → *Check in* → "Checked in and sent".
-(The mock stores are in Dubai; this switch exists only in dev/staging builds.)
+(With *Real GPS* the demo stores are placed around your location; this switch exists only in dev/staging builds.)
 
 **3. Offline queue, no duplicates.**
 Turn on **Airplane mode** → check in at another store → "Saved on phone…".

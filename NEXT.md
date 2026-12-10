@@ -21,7 +21,7 @@
 * `checkedInAt` is the phone's clock. A rep could change the time. The server should compare it with
   `serverReceivedAt` and flag large differences.
 * Fake-GPS detection uses `isMocked` only. Rooted devices can bypass it.
-* The 10-minute same-store duplicate window is a client rule. The server must enforce the business rule too.
+* "One check-in per store per day" is checked on the phone. The server must enforce the business rule too.
 * Accessibility was tested with automated checks (200% text, tap targets, labels), not yet with real TalkBack /
   VoiceOver users.
 * Screenshot tests use Flutter's test font (boxes). They check layout/RTL, not real glyph rendering.

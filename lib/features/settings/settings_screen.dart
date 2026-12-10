@@ -47,6 +47,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     messenger.showSnackBar(SnackBar(content: Text(t.demoStoresMoved)));
   }
 
+  /// Demo of crash reporting: throws a real, unhandled error. Sentry reports it
+  /// as a crash (the app itself keeps running: Flutter survives Dart errors).
+  void _testCrash() {
+    final t = AppLocalizations.of(context);
+    final hasKey = widget.app.services.env.sentryDsn.isNotEmpty;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(hasKey ? t.testCrashSent : t.crashKeyMissing)),
+    );
+    if (hasKey) {
+      Future<void>.microtask(
+        () => throw StateError('FieldPulse test crash (Settings button)'),
+      );
+    }
+  }
+
   Future<void> _setMode(LocationMode m) async {
     widget.app.services.location.mode = m;
     await widget.app.services.settings.setLocationMode(m);
@@ -148,6 +163,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       label: Text(t.demoStoresHere),
                     ),
                   ],
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('demo.testCrash'),
+                    onPressed: _testCrash,
+                    icon: const Icon(Icons.bug_report),
+                    label: Text(t.testCrash),
+                  ),
                 ],
               ),
             ),

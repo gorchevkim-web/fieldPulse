@@ -8,17 +8,22 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SPEC=mock-api/fieldpulse-mock-api.yaml
 
-set_min()  { sed -i.bak -E "s/(minSupportedVersion: )'[^']*'/\1'$1'/" "$SPEC"; }
-set_flag() { sed -i.bak -E "s/(                  incentives: )(true|false)/\1$1/" "$SPEC"; }
+# Writes into the SAME file (no sed -i): sed -i swaps in a new file, and Prism keeps
+# watching the old one, so only the first switch would reach the running mock.
+set_config() {
+  local new
+  new=$(sed -E -e "s/(minSupportedVersion: )'[^']*'/\1'$1'/" \
+               -e "s/(                  incentives: )(true|false)/\1$2/" "$SPEC")
+  printf '%s\n' "$new" > "$SPEC"
+}
 
 case "${1:-}" in
-  force-update) set_min "99.0.0"; set_flag true ;;
-  kill-switch)  set_min "1.0.0";  set_flag false ;;
-  normal)       set_min "1.0.0";  set_flag true ;;
+  force-update) set_config "99.0.0" true ;;
+  kill-switch)  set_config "1.0.0"  false ;;
+  normal)       set_config "1.0.0"  true ;;
   *) echo "usage: $0 normal|force-update|kill-switch"; exit 1 ;;
 esac
-rm -f "$SPEC.bak"
 echo "app-config is now:"
-sleep 2
-curl -s http://localhost:4010/app-config || echo "(mock API not running: start ./scripts/mock-api.sh)"
+sleep 3
+curl -s -m 5 http://localhost:4010/app-config || echo "(mock API not running: start ./scripts/mock-api.sh)"
 echo

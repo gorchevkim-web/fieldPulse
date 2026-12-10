@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FieldPulse – Code Guide and Handover</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#1d2321; --muted:#5b6662; --line:#d9e0dd; --brand:#0b6e4f; --soft:#eef5f2; --warn:#fff6e5; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4px; color: var(--brand); }
+  h2 { font-size: 15pt; color: var(--brand); border-bottom: 2px solid var(--brand); padding-bottom: 4px; margin: 0 0 10px; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f1f3f2; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt; background: #f4f6f5; border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; white-space: pre-wrap; margin: 0 0 10px; line-height: 1.45; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 9pt; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; text-align: left; }
+  th { background: var(--soft); font-weight: bold; }
+  tr { page-break-inside: avoid; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .muted { color: var(--muted); }
+  .box { background: var(--soft); border-left: 4px solid var(--brand); padding: 9px 12px; border-radius: 4px; margin: 8px 0 12px; }
+  .warn { background: var(--warn); border-left: 4px solid #c98a00; padding: 9px 12px; border-radius: 4px; margin: 8px 0 12px; }
+  .say { font-style: italic; }
+  .cover { padding-top: 60mm; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 30px; }
+  .toc li { margin-bottom: 5px; }
+  .ok { color: #1c7c3b; font-weight: bold; }
+  .cfg { color: #a86b00; font-weight: bold; }
+  .layers { display: grid; grid-template-columns: 1fr; gap: 3px; margin: 4px 0 8px; }
+  .layer { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; background: #fbfcfc; }
+  .layer b { color: var(--brand); }
+  .arrow { text-align: center; color: var(--muted); font-size: 9pt; margin: -2px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 10px; font-size: 9pt; }
+  .chip { border: 1px solid var(--brand); color: var(--brand); border-radius: 12px; padding: 2px 9px; background: #fff; }
+  .q { font-weight: bold; margin-top: 9px; }
+  .a { margin: 2px 0 6px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="page cover">
+  <h1>FieldPulse</h1>
+  <div class="sub">Code guide, test coverage and handover pack</div>
+  <p>This guide explains the FieldPulse app in simple words: what it does, how the code is organised, how each
+  requirement in the brief is met and tested, how to run the demo, and how to answer the questions a reviewer is
+  likely to ask.</p>
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li>The app in one page</li>
+    <li>How the code is organised</li>
+    <li>The six features, one by one</li>
+    <li>Offline sync: how no check-in is lost or counted twice</li>
+    <li>Security, battery, speed and accessibility</li>
+    <li>Production readiness: environments, CI, signing, versions, release, monitoring</li>
+    <li>Testing: every point of the brief and the test that proves it</li>
+    <li>How to run the demo on a laptop emulator, and the demo script</li>
+    <li>Questions a reviewer may ask, with answers</li>
+    <li>Known limits and handover</li>
+    <li>Command reference: every command used in the demo</li>
+  </ol>
+  <div class="box" style="margin-top:24px">
+    <b>Key facts:</b> Flutter (one code base for Android and iOS) · App name <b>FieldPulse</b> · App id
+    <code>com.fieldpulse.app</code> · Android 8+ / iOS 15+ · English and Arabic · 101 automated tests, all passing ·
+    Repository: <code>github.com/gorchevkim-web/fieldPulse</code>
+  </div>
+</section>
+
+<!-- ============================== 1 ============================== -->
+<section class="page">
+  <h2>1. The app in one page</h2>
+  <p>FieldPulse is a mobile app for field sales reps. A rep opens the app, sees the stores near them, taps
+  <b>Check in</b> when they are at a store, and can see today's visits and how close they are to this month's
+  incentive target. Payroll pays from these check-ins, so the most important rule is: <b>a check-in must never be
+  lost and never be counted twice</b>, even on weak mobile data.</p>
+
+  <h3>What the rep sees</h3>
+  <table>
+    <tr><th style="width:22%">Screen</th><th>What it does</th></tr>
+    <tr><td>Sign in</td><td>Email + password. Language switch (English / العربية). The session is remembered securely, so the rep signs in once.</td></tr>
+    <tr><td>Stores</td><td>Nearby stores, nearest first, with distance. A <b>Check in</b> button on each store. Refused if the rep is more than 200 m away. After a check-in the button shows <b>Checked in</b>: one check-in per store per day.</td></tr>
+    <tr><td>Today</td><td>Today's check-ins with time, distance and a <b>sync status</b> for each one (Sent, Not sent – will retry, Rejected…). A <b>Sync now</b> button.</td></tr>
+    <tr><td>Incentives</td><td>This month: progress bar, "134 of 220 check-ins", money earned and money still possible.</td></tr>
+    <tr><td>Settings</td><td>Language, demo location (test builds only), app version, sign out.</td></tr>
+    <tr><td>Update required</td><td>Shown instead of the app when the installed version is too old. Cannot be skipped.</td></tr>
+  </table>
+
+  <h3>What happens behind the screens</h3>
+  <ul>
+    <li><b>Backend:</b> a mock API described by an OpenAPI file, <code>mock-api/fieldpulse-mock-api.yaml</code>
+      (login, nearby stores, check-ins, incentives, app-config). It runs on the laptop with one command.
+      The file was written for this project from the brief.</li>
+    <li><b>Phone database (SQLite):</b> every check-in is saved on the phone first, then sent. Stores, incentives
+      and config are also saved so the app works offline.</li>
+    <li><b>Secure storage:</b> the login token is kept in Android Keystore / iOS Keychain.</li>
+    <li><b>Background sync:</b> unsent check-ins are sent automatically when the internet comes back, even if the
+      app is closed (Android WorkManager, iOS background tasks).</li>
+    <li><b>Remote control (app-config):</b> the server can force an update or switch a feature off without a new
+      app release.</li>
+    <li><b>Monitoring:</b> crashes and key events go to Sentry.</li>
+  </ul>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section class="page">
+  <h2>2. How the code is organised</h2>
+  <p>The app uses <b>MVVM with clear layers</b>. Each layer has one job, and each layer only talks to the layer
+  below it. This makes the code easy to read, easy to change and easy to test.</p>
+
+  <div class="layers">
+    <div class="layer"><b>Screens (UI)</b> – only draw what they are given and pass taps on. No business rules.
+      <span class="muted">e.g. <code>stores_screen.dart</code></span></div>
+    <div class="arrow">▼ asks</div>
+    <div class="layer"><b>ViewModels</b> – hold the state of one screen (loading, list of stores, error) and tell the
+      screen to redraw. Built-in Flutter <code>ChangeNotifier</code>. <span class="muted">e.g. <code>stores_view_model.dart</code></span></div>
+    <div class="arrow">▼ asks</div>
+    <div class="layer"><b>Repositories</b> – decide <i>where</i> data comes from: the server when online, the phone
+      database when offline. <span class="muted">e.g. <code>check_in_repository.dart</code></span></div>
+    <div class="arrow">▼ uses</div>
+    <div class="layer"><b>Data sources</b> – the API client (all HTTP calls in one file), the SQLite database, secure
+      storage, GPS. <span class="muted">e.g. <code>fieldpulse_api.dart</code>, <code>check_in_queue.dart</code></span></div>
+    <div class="arrow">▲ rules used by the layers above</div>
+    <div class="layer"><b>Domain</b> – pure Dart, no UI: data models, the 200 m rule, the sync rules. Fully unit
+      tested. <span class="muted">e.g. <code>geofence.dart</code>, <code>sync_engine.dart</code></span></div>
+  </div>
+  <p><b>Wiring:</b> <code>lib/app_services.dart</code> creates every object once and connects them (simple
+  dependency injection, no extra library). Tests build the same objects but with a fake server and fake GPS.</p>
+
+  <h3>Folder map</h3>
+<pre>lib/
+  main.dart              start-up: crash reporting, first screen, then sync
+  app.dart               language, RTL, picks update / sign-in / home screen
+  app_services.dart      creates and connects all objects
+  core/
+    env/                 per-environment settings from config/&lt;env&gt;.json
+    geo/geofence.dart    distance between two GPS points + the 200 m rule
+    location/            ONE GPS reading per check-in (saves battery)
+    monitoring/          Sentry events: check-in success/failure, sync delay
+    storage/             login token in Keystore / Keychain
+    version/             compares versions ("1.4.2" is lower than "1.4.10")
+  domain/
+    models/              Session, Store, CheckIn, Incentive, AppConfig
+    sync/sync_engine     sends the queue: same key, retry, never twice
+  data/
+    api/                 every server call in one file + error types
+    db/                  phone database: the check-in queue and a small cache
+    repositories/        auth, stores, check-ins, incentives, config, settings
+    sync/                background sync (WorkManager / BGTaskScheduler)
+  features/              the screens and their view models
+  l10n/                  English and Arabic texts (app_en.arb, app_ar.arb)
+test/                    unit tests, UI tests, screenshot tests (+ fakes)
+integration_test/        test on a real phone / emulator
+mock-api/                the OpenAPI (YAML) file for the mock server
+scripts/                 run, build, release, mock server, demo switches
+android/, ios/           flavours/schemes, signing, Fastlane lanes
+.github/workflows/       CI: lint + tests + builds on every pull request</pre>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section class="page">
+  <h2>3. The six features, one by one</h2>
+
+  <h3>Feature 1 – Sign in and keep the session securely</h3>
+  <ul>
+    <li>Screen: <code>features/auth/login_screen.dart</code>. Checks the email format and a password of at least 6 characters before calling the server.</li>
+    <li>Clear messages: "Email or password is wrong" and "No internet. Sign in needs a connection."</li>
+    <li>The token is saved by <code>core/storage/secure_session_store.dart</code> in <b>Android Keystore / iOS Keychain</b>, never in plain files.</li>
+    <li>On the next start the session is read from secure storage, so the rep does not sign in again.</li>
+    <li>If the server says the token expired (401), the app goes back to sign in and shows "Your session expired". Unsent check-ins stay on the phone.</li>
+    <li>Sign out removes the token. If check-ins are still unsent, the rep is warned; they are kept and sent after the next sign in.</li>
+  </ul>
+
+  <h3>Feature 2 – Nearby stores and check-in with the 200 m rule</h3>
+  <ul>
+    <li>Stores list (<code>features/stores/</code>) is sorted by distance and shows "0 m away" / "1.0 km away".</li>
+    <li>On <b>Check in</b> the app takes <b>one</b> GPS reading, then <code>core/geo/geofence.dart</code> calculates the distance to the store (haversine formula, the standard way to measure distance on the Earth).</li>
+    <li>More than 200 m: refused with "You are 556 m from the store. Check-in is allowed within 200 m." Nothing is saved.</li>
+    <li>Each saved check-in holds: store, latitude, longitude, GPS accuracy, distance, time (UTC) and a unique key.</li>
+    <li>Fake-GPS apps are detected and the check-in is refused.</li>
+    <li><b>One check-in per store per day:</b> after checking in, the button changes to a grey <b>Checked in</b> and a second check-in is refused. A check-in the server rejected does not count.</li>
+    <li><b>Demo stores around you (test builds only):</b> the mock stores are in Dubai. With real GPS, the app places them around the phone's location the first time, keeping their real distances from each other (about 1 km apart). The stores then stay put, so walking (or moving the emulator location) 300 m away shows the 200 m refusal. <i>Settings → Move demo stores to my location</i> places them again. The live (prod) app never does this.</li>
+    <li>Check-in time is the phone's clock for now; using the server's time is planned for later.</li>
+  </ul>
+
+  <h3>Feature 3 – Offline queue, no duplicates, sync status</h3>
+  <ul>
+    <li>Every check-in is written to the phone database <b>before</b> any network call (<code>data/db/check_in_queue.dart</code>).</li>
+    <li>Each check-in has a unique <b>idempotency key</b>. Retries always use the same key, so the server can ignore copies.</li>
+    <li>Each check-in shows its status in the Today tab: <i>Waiting to send → Sending… → Sent</i>, or <i>Not sent, will retry</i>, or <i>Rejected by server</i>.</li>
+    <li>Full details in section 4.</li>
+  </ul>
+
+  <h3>Feature 4 – Today's visits and monthly incentives</h3>
+  <ul>
+    <li>Today tab (<code>features/visits/</code>): time, store, distance and status of each check-in today, plus "All check-ins sent" or "1 check-in not sent yet".</li>
+    <li>Incentives tab (<code>features/incentives/</code>): progress bar, achieved vs target, money earned and possible this month. The last numbers are kept for offline use.</li>
+  </ul>
+
+  <h3>Feature 5 – English and Arabic with right-to-left layout</h3>
+  <ul>
+    <li>All texts are in <code>lib/l10n/app_en.arb</code> and <code>app_ar.arb</code> (no text written inside screens).</li>
+    <li>Choosing Arabic flips the whole layout to right-to-left automatically. Store names are shown in Arabic too.</li>
+    <li>The language can be changed on the sign-in screen and in Settings, and it is remembered.</li>
+  </ul>
+
+  <h3>Feature 6 – App-config: forced update and feature flags</h3>
+  <ul>
+    <li>The app reads <code>/app-config</code> at start and every time it comes back to the front. It uses the last saved config, so starting is never slowed down.</li>
+    <li><b>Forced update:</b> if the installed version is lower than <code>minSupportedVersion</code>, the "Update required" screen replaces the app. The back button cannot skip it. Saved check-ins are kept.</li>
+    <li><b>Kill switch:</b> if a feature flag is <code>false</code> (e.g. <code>incentives</code>), that tab disappears. Turn it back on and the tab returns. No new release is needed.</li>
+  </ul>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="page">
+  <h2>4. Offline sync: how no check-in is lost or counted twice</h2>
+  <div class="box">Payroll pays per check-in. Losing one costs the rep money; counting one twice costs the
+  company money. The sync design is built around this one rule.</div>
+
+  <h3>The life of one check-in</h3>
+  <div class="flow"><span class="chip">Tap "Check in"</span>→<span class="chip">1 GPS reading</span>→<span class="chip">200 m check</span>→<span class="chip">Saved on phone + unique key</span>→<span class="chip">Try to send</span>→<span class="chip">Sent ✓</span></div>
+  <p>If sending fails (no signal), the check-in stays on the phone as <i>Not sent, will retry</i> and is sent later
+  automatically.</p>
+
+  <h3>The ten rules (in <code>domain/sync/sync_engine.dart</code>)</h3>
+  <ol>
+    <li><b>Save first, send second.</b> If the phone dies one second after the tap, the check-in is still there.</li>
+    <li><b>One key per check-in, forever.</b> A UUID is created once and sent in the <code>Idempotency-Key</code> header on every try. If the server already has it, it answers "already have it" and does not store it twice.</li>
+    <li><b>When it sends:</b> right after the check-in, when internet comes back, when the app opens again, when the rep taps <i>Sync now</i> or <i>Retry</i>, and in the background (even with the app closed).</li>
+    <li><b>Wait and retry:</b> after a failure it waits 30 s, then 1, 2, 4… up to 30 min, so it does not drain the battery on a bad network. Tapping <i>Sync now</i> skips the wait.</li>
+    <li><b>Server says no (e.g. 422):</b> status <i>Rejected</i>, never retried (retrying cannot fix it), and logged.</li>
+    <li><b>Token expired (401):</b> the check-in goes back to waiting; the rep signs in again; nothing is lost.</li>
+    <li><b>No double sending:</b> before sending, each row is "claimed" in the database. If the app and the background worker try at the same moment, only one wins.</li>
+    <li><b>App killed while sending:</b> on next start, stuck rows go back to waiting. Safe, because of the key.</li>
+    <li><b>One per store per day:</b> after a check-in the store shows <i>Checked in</i>, and a second check-in the same day is refused on the phone.</li>
+    <li><b>Sign out:</b> unsent check-ins are never deleted; they are sent after the rep signs in again.</li>
+  </ol>
+
+  <h3>What each server answer means</h3>
+  <table>
+    <tr><th>Answer</th><th>Meaning</th><th>What the app does</th></tr>
+    <tr><td>200 / 201 / 409</td><td>Saved (409 = "I already have this key")</td><td>Sent ✓</td></tr>
+    <tr><td>No internet / timeout</td><td>Network problem</td><td>Not sent, will retry (with waiting)</td></tr>
+    <tr><td>5xx / 429</td><td>Server busy or broken</td><td>Not sent, will retry (with waiting)</td></tr>
+    <tr><td>401</td><td>Token expired</td><td>Back to sign in, check-in kept</td></tr>
+    <tr><td>Other 4xx</td><td>Server refuses this check-in</td><td>Rejected, not retried</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="page">
+  <h2>5. Security, battery, speed and accessibility</h2>
+  <table>
+    <tr><th style="width:24%">Brief target</th><th>How the app meets it</th></tr>
+    <tr><td>Session stored securely</td><td>Token in Android Keystore / iOS Keychain (<code>flutter_secure_storage</code>). Not copied to other devices; Android backup is off for the database so a queue cannot be restored on two phones.</td></tr>
+    <tr><td>Crash-free ≥ 99.5%</td><td>Sentry crash reporting with readable stack traces (R8 mapping, Dart symbols, iOS dSYM). New versions go to 10% of reps first, so a crash spike is caught early.</td></tr>
+    <tr><td>Cold start &lt; 2 s</td><td>The first screen only reads local data (secure storage + SQLite). Network work (config, sync) starts after the first frame. Measured with <code>scripts/measure-startup.sh</code>.</td></tr>
+    <tr><td>No continuous GPS</td><td>One GPS reading per check-in, then GPS stops. The store list uses the last known position (free). A UI test proves browsing never turns GPS on.</td></tr>
+    <tr><td>Android 8 / iOS 15</td><td><code>minSdk = 26</code>, iOS deployment target 15.0.</td></tr>
+    <tr><td>TalkBack / VoiceOver</td><td>Labels on buttons ("Check in at Carrefour MoE"), status chips use icon + text (not only colour), errors are announced automatically (live region), tap targets at least 48 dp.</td></tr>
+    <tr><td>200% font size</td><td>All screens scroll and wrap; UI tests run every screen at 200% text in English and Arabic.</td></tr>
+    <tr><td>Production network</td><td>HTTPS only in prod; optional certificate pinning (<code>CERT_PINS</code>).</td></tr>
+    <tr><td>Privacy</td><td>No personal data sent to Sentry.</td></tr>
+  </table>
+
+  <h3>Choices we rejected, and why</h3>
+  <table>
+    <tr><th style="width:30%">Rejected</th><th>Why</th></tr>
+    <tr><td>Riverpod / Bloc / GetX</td><td>Good tools, but more concepts than this app needs. Flutter's built-in <code>ChangeNotifier</code> is enough and easy for any Flutter developer.</td></tr>
+    <tr><td>Drift / Hive / Isar</td><td>Drift needs code generation; Hive/Isar are not relational. Plain SQLite in one small file is easy to read and test.</td></tr>
+    <tr><td>Sending check-ins without a local queue</td><td>Loses data on weak networks, which costs reps money.</td></tr>
+    <tr><td>Server-made ids</td><td>A retry after a lost answer would create a duplicate. A phone-made key fixes this.</td></tr>
+    <tr><td>Continuous location tracking</td><td>Drains the battery; the brief only needs location at check-in.</td></tr>
+    <tr><td>Waiting for app-config before showing the app</td><td>Would break the 2 s start and offline start. The saved config is used, then refreshed.</td></tr>
+    <tr><td>Firebase Crashlytics</td><td>Needs a Firebase project per environment. Sentry's free tier works with one key and handles Flutter's obfuscation symbols.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section class="page">
+  <h2>6. Production readiness</h2>
+
+  <h3>Environments (dev, staging, prod)</h3>
+  <table>
+    <tr><th></th><th>dev</th><th>staging</th><th>prod</th></tr>
+    <tr><td>App id</td><td><code>com.fieldpulse.app.dev</code></td><td><code>com.fieldpulse.app.staging</code></td><td><code>com.fieldpulse.app</code></td></tr>
+    <tr><td>App name</td><td>FieldPulse Dev</td><td>FieldPulse Staging</td><td>FieldPulse</td></tr>
+    <tr><td>API</td><td>local mock</td><td>staging (demo: local mock)</td><td>production, HTTPS only</td></tr>
+    <tr><td>Demo location switch</td><td>yes</td><td>yes</td><td>no</td></tr>
+  </table>
+  <p>All three can be installed side by side on one phone. Settings per environment live in
+  <code>config/dev.json</code>, <code>staging.json</code>, <code>prod.json</code>. Android uses product flavours; iOS uses schemes and build configurations.</p>
+
+  <h3>CI pipeline</h3>
+  <p><code>.github/workflows/ci.yml</code> runs on every pull request: format check, lint (<code>flutter analyze</code>),
+  all tests, then builds of all three Android flavours and an unsigned iOS build on macOS. The same steps run
+  locally with <code>./scripts/ci-local.sh</code>.</p>
+
+  <h3>Signing</h3>
+  <ul>
+    <li>No secrets in git: <code>.gitignore</code> blocks keystores, <code>key.properties</code> and <code>.env</code>. The build reads them from environment variables (CI) or an ignored local file.</li>
+    <li>Android: <code>./scripts/create-keystore.sh</code> creates the upload key outside the repo. A prod build without the real key fails on purpose.</li>
+    <li><b>Play App Signing:</b> Google keeps the real signing key; we only sign uploads. If our upload key is lost, users are not affected: the owner asks Google for an upload-key reset in Play Console, and uploads continue after Google approves it.</li>
+    <li>iOS: Fastlane <b>match</b> stores the distribution certificate and profiles encrypted in a private repo. When the certificate expires (yearly), apps already installed keep working; we only cannot sign new builds until an admin renews it with match.</li>
+  </ul>
+
+  <h3>Versioning</h3>
+  <ul>
+    <li>Version name: <code>MAJOR.MINOR.PATCH</code> (e.g. 1.3.1). MAJOR = breaking change, MINOR = features, PATCH = fixes.</li>
+    <li>Version code / build number: set automatically by <code>scripts/version.sh</code> = minutes since 1 Jan 2024. Always increases, unique per build, never edited by hand.</li>
+  </ul>
+
+  <h3>One-command release</h3>
+  <p><code>./scripts/build-release.sh</code> runs lint and tests, then builds a signed, R8-minified, obfuscated
+  <b>App Bundle</b> with release notes, the R8 mapping file and checksums in <code>dist/</code>. Store upload is
+  written in Fastlane: <code>fastlane deploy</code> (Play, 10% staged rollout), <code>fastlane rollout to:0.5</code>,
+  <code>fastlane halt</code>; iOS <code>pilot</code> / <code>deliver</code> with phased release.</p>
+
+  <h3>Monitoring and recovery</h3>
+  <ul>
+    <li>Sentry: crashes + events <code>checkin_success</code>, <code>checkin_failure</code> (with reason), <code>sync_delay</code>.</li>
+    <li><b>Bad release plan</b> (RELEASE.md §5): halt the rollout → switch the broken feature off with its flag → ship a hotfix with a higher version → if needed raise <code>minSupportedVersion</code> to force the update.</li>
+  </ul>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section class="page">
+  <h2>7. Testing: every point of the brief and its test</h2>
+  <p><b>101 automated tests, all passing.</b> Run them all with <code>flutter test</code>.</p>
+  <table>
+    <tr><th>Type</th><th>File</th><th>What it covers</th></tr>
+    <tr><td>Unit</td><td><code>test/unit/sync_queue_test.dart</code></td><td>Sync queue: retries, backoff, claim, no double send, 401, rejected, app killed mid-send</td></tr>
+    <tr><td>Unit</td><td><code>test/unit/geofence_test.dart</code></td><td>Distance calculation and the 200 m rule (inside, outside, fake GPS, invalid points, across hemispheres)</td></tr>
+    <tr><td>Unit</td><td><code>test/unit/check_in_repository_test.dart</code></td><td>Check-in flow: save first, one per store per day (yesterday and rejected ones don't block), blocked reasons</td></tr>
+    <tr><td>Unit</td><td><code>test/unit/demo_store_placement_test.dart</code></td><td>Demo stores placed around the rep, distances kept, stores stay still when the rep walks away, never in prod</td></tr>
+    <tr><td>Unit</td><td><code>test/unit/version_test.dart</code></td><td>Version comparison for forced update</td></tr>
+    <tr><td>UI</td><td><code>test/widget/app_ui_test.dart</code></td><td>Main flows (sign in, check-in, offline, kill switch, forced update, Arabic, 200% font)</td></tr>
+    <tr><td>UI</td><td><code>test/widget/brief_requirements_ui_test.dart</code></td><td>Walks through the brief point by point (table below)</td></tr>
+    <tr><td>Screenshot</td><td><code>test/golden/screenshots_test.dart</code></td><td>Stores, Today, Incentives in English and Arabic (6 images)</td></tr>
+    <tr><td>On device</td><td><code>integration_test/app_test.dart</code></td><td>Full flow on an emulator or phone against the mock API</td></tr>
+  </table>
+
+  <h3>Brief → UI test map</h3>
+  <table>
+    <tr><th style="width:34%">Brief point</th><th>UI tests that prove it</th></tr>
+    <tr><td>1. Log in, session kept securely</td><td>password too short refused · no-internet message · session saved and app opens signed in after restart · sign out removes token · expired token returns to sign in with a note</td></tr>
+    <tr><td>2. Nearby stores, GPS check-in, 200 m rule</td><td>stores nearest first with distance · check-in saves GPS, time and unique key; Today shows time + distance · 550 m away refused and nothing saved · back inside 200 m accepted · Settings shows "Move demo stores to my location" with real GPS</td></tr>
+    <tr><td>3. Offline queue, no duplicates, sync status</td><td>offline store list shows saved data · after a check-in the button shows "Checked in" and a second tap sends nothing · "Checked in" remembered after restart · screen reader announces "Already checked in" · failed retries then sync: server receives it exactly once · server rejection shows "Rejected" with no endless retry · unsent check-ins survive sign out and are sent after sign in</td></tr>
+    <tr><td>4. Today's visits and incentives</td><td>empty Today state · progress, earned and possible amounts · incentives offline show saved numbers</td></tr>
+    <tr><td>5. English and Arabic, RTL</td><td>language switch on sign-in screen · switch in Settings and back (RTL ↔ LTR) · language remembered after restart · Arabic check-in messages and status · Arabic 200 m message</td></tr>
+    <tr><td>6. Forced update and feature flags</td><td>1.4.2 &lt; 1.4.10 blocks · equal or higher version not blocked · update screen shows versions, button, data note, back button blocked · shown even before sign in · lowering minimum unblocks · config re-read when app returns to front · kill switch on open tab falls back to Stores · flag back on returns the tab · todayVisits flag hides Today</td></tr>
+    <tr><td>Battery: no continuous GPS</td><td>browsing never starts GPS; one GPS reading per check-in; none while the app sits open</td></tr>
+    <tr><td>Accessibility: 200% font</td><td>every screen (sign in, stores, today, incentives, settings, update) at 200% in English and Arabic, no overflow</td></tr>
+    <tr><td>Accessibility: TalkBack / VoiceOver</td><td>tap-target and label guidelines (EN + AR) · store card reads "Check in at …" and can be activated · status and progress are read out · sign-in error is announced</td></tr>
+  </table>
+
+  <div class="warn"><b>Two bugs found and fixed by these tests:</b><br>
+  1. After a failed send, <i>Sync now</i> waited for the automatic retry timer (up to 30 min). Now <i>Sync now</i> sends at once; automatic retries still wait to save battery.<br>
+  2. For screen-reader users the store card said "button" but had no tap action. It now checks in when double-tapped with TalkBack / VoiceOver.</div>
+</section>
+
+<!-- ============================== 8 ============================== -->
+<section class="page">
+  <h2>8. How to run the demo on a laptop emulator</h2>
+  <p>Everything needed is in <b>FieldPulse-Demo-Kit.zip</b>: the app (<code>FieldPulse-staging-1.0.0.apk</code>),
+  the mock API file (<code>fieldpulse-mock-api.yaml</code>) and a small helper (<code>fieldpulse-demo.js</code>).
+  It works on Windows and macOS. The source code is <b>not</b> needed for the demo.</p>
+
+  <h3>A. Install once (about 20 minutes)</h3>
+  <table>
+    <tr><th style="width:28%">What</th><th>How</th></tr>
+    <tr><td>Node.js 18 or newer</td><td>Download the LTS version from <code>nodejs.org</code> and install. Check: open a terminal and type <code>node -v</code>.</td></tr>
+    <tr><td>Android Studio + emulator</td><td>Install Android Studio. Open <i>Device Manager</i> → <i>Create device</i> → Pixel 7 → a recent Android image → Finish.</td></tr>
+    <tr><td>The kit</td><td>Unzip <code>FieldPulse-Demo-Kit.zip</code> to a folder, e.g. Desktop.</td></tr>
+  </table>
+
+  <h3>B. Start the demo (5 minutes before)</h3>
+  <ol>
+    <li><b>Start the mock API.</b> Open a terminal in the kit folder (Windows: open the folder, type <code>cmd</code> in the address bar, press Enter) and run:
+<pre>node fieldpulse-demo.js start</pre>
+      Wait for <code>Prism is listening on http://0.0.0.0:4010</code>. <b>Keep this window open.</b>
+      The first start downloads the mock tool, so it needs internet once.</li>
+    <li><b>Start the emulator</b> from Android Studio → Device Manager → ▶.</li>
+    <li><b>Give the emulator a location:</b> click <b>⋯</b> (Extended controls) on the emulator side bar → <i>Location</i> →
+      pick any point on the map → <b>Set location</b>. The demo stores will appear around this point.</li>
+    <li><b>Install the app:</b> drag <code>FieldPulse-staging-1.0.0.apk</code> onto the emulator window.
+      "FieldPulse Staging" appears in the app list.</li>
+    <li><b>Open the app</b>, allow location <i>While using the app</i>, and sign in with
+      <code>rep@fieldpulse.test</code> / <code>secret123</code>.</li>
+  </ol>
+  <div class="box">The app talks to the laptop at <code>http://10.0.2.2:4010</code>, which is how an Android emulator
+  reaches its own laptop. No USB cable or extra commands are needed.</div>
+
+  <h3>C. If something goes wrong</h3>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+    <tr><td>"No internet" on sign in</td><td>The mock API window was closed or never started: run step B1 again. Test it in the laptop browser: <code>http://localhost:4010/app-config</code> should show some text.</td></tr>
+    <tr><td>"Could not get GPS" / "Location is off"</td><td>Do step B3 (Set location) again, then pull down on the Stores list to refresh.</td></tr>
+    <tr><td>Stores are thousands of km away</td><td>Settings → <i>Real GPS</i> → <b>Move demo stores to my location</b>, then open Stores again.</td></tr>
+    <tr><td>Every check-in is refused</td><td>Settings → Demo location → <i>Pretend I am at the store</i> (or move the stores, row above).</td></tr>
+    <tr><td>Stuck on "Update required"</td><td>Run <code>node fieldpulse-demo.js normal</code>, then close and reopen the app.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2>8. Demo script (about 15 minutes)</h2>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:42%">Do</th><th>Say</th></tr>
+    <tr><td>1</td><td>Sign in. Then close the app fully and open it again.</td><td class="say">"Still signed in: the token is in Android Keystore / iOS Keychain, not in plain files."</td></tr>
+    <tr><td>2</td><td>Stores tab → <b>Check in</b> at the nearest store (0 m away)</td><td class="say">"One GPS reading, 200 m check, saved on the phone first, then sent." The button becomes <b>Checked in</b>.</td></tr>
+    <tr><td>3</td><td>Tap the grey <b>Checked in</b> button</td><td class="say">"One check-in per store per day, so payroll never counts a visit twice."</td></tr>
+    <tr><td>4</td><td>Check in at the second store (about 1 km away)</td><td class="say">"Refused: you are about 1,000 m away; only within 200 m is allowed. Nothing is saved."</td></tr>
+    <tr><td>5</td><td>Settings → Demo location → <b>Pretend I am at the store</b> → Stores → check in at the second store (keep this setting for step 6)</td><td class="say">"Now I'm at that store, so it is accepted. This switch exists only in test builds, never in the live app."</td></tr>
+    <tr><td>6</td><td>Emulator: swipe down → <b>Airplane mode on</b> → check in at the third store → Today tab</td><td class="say">"No signal: saved on the phone, status <i>Not sent, will retry</i>."</td></tr>
+    <tr><td>7</td><td>Airplane mode off → Today → <b>Sync now</b></td><td class="say">"Sent. Same key on every try, so it is never counted twice."</td></tr>
+    <tr><td>8</td><td>Incentives tab</td><td class="say">"Monthly progress; also shown offline from the last saved data."</td></tr>
+    <tr><td>9</td><td>Settings → <b>العربية</b></td><td class="say">"Whole layout flips right-to-left; store names in Arabic." Switch back to English.</td></tr>
+    <tr><td>10</td><td>Second terminal in the kit folder: <code>node fieldpulse-demo.js kill-switch</code> → emulator Home → open the app again</td><td class="say">"Incentives tab is gone: remote kill switch, no new release needed."</td></tr>
+    <tr><td>11</td><td><code>node fieldpulse-demo.js force-update</code> → Home → open the app</td><td class="say">"This version is too old: <i>Update required</i>. It can't be skipped, and saved check-ins are kept."</td></tr>
+    <tr><td>12</td><td><code>node fieldpulse-demo.js normal</code> → Home → open the app</td><td class="say">"Back to normal."</td></tr>
+    <tr><td>13</td><td>Show sections 4, 6 and 7 of this guide (or the code: <code>sync_engine.dart</code>, <code>ci.yml</code>, <code>build-release.sh</code>, <code>RELEASE.md</code>)</td><td class="say">"101 automated tests cover every point of the brief; one command builds the signed release."</td></tr>
+  </table>
+  <div class="warn">With real GPS the first store is placed exactly where the emulator is, and the others keep their real
+  distances (the next one is about 1 km away), so step 4 is always refused and step 2 always accepted.
+  Do the steps in order: each store can be checked in only once per day.</div>
+</section>
+
+<!-- ============================== 9 ============================== -->
+<section class="page">
+  <h2>9. Questions a reviewer may ask, with answers</h2>
+
+  <p class="q">Why Flutter and not native?</p>
+  <p class="a">One code base for Android (70% of reps) and iOS (30%). The brief allows hybrid. Release readiness is complete for Android and configured for iOS.</p>
+
+  <p class="q">Which architecture is this?</p>
+  <p class="a">MVVM with layers: Screens → ViewModels → Repositories → data sources, plus a pure Dart domain layer for the rules. Everything is created in one place (<code>app_services.dart</code>), so tests can swap in fakes.</p>
+
+  <p class="q">Why no Riverpod or Bloc?</p>
+  <p class="a">They are good, but this app is small. Flutter's built-in <code>ChangeNotifier</code> covers it with fewer concepts and no extra dependency. Moving to Riverpod later would only touch the ViewModels.</p>
+
+  <p class="q">How do you guarantee no duplicate check-ins?</p>
+  <p class="a">Three layers: (1) every check-in gets a unique key once and sends the same key on every retry, so the server ignores copies; (2) each row is claimed in the database before sending, so the app and background worker can't both send it; (3) after a check-in the store shows <i>Checked in</i> and a second check-in at that store the same day is refused.</p>
+
+  <p class="q">What if the phone dies or the app is killed during sending?</p>
+  <p class="a">The check-in was saved before sending. On next start, rows stuck in "sending" go back to "waiting" and are sent again with the same key, so no loss and no duplicate.</p>
+
+  <p class="q">How does background sync work when the app is closed?</p>
+  <p class="a">Android WorkManager with a "network connected" condition, plus a 15-minute safety task. iOS BGTaskScheduler (the OS decides timing). The app also syncs on reconnect, on open, and on Sync now.</p>
+
+  <p class="q">How is the 200 m distance calculated?</p>
+  <p class="a">Haversine formula between the rep's GPS point and the store's point (<code>core/geo/geofence.dart</code>). Unit tested: inside, outside, fake GPS and invalid coordinates.</p>
+
+  <p class="q">Can a rep cheat with fake GPS or the phone clock?</p>
+  <p class="a">Fake-GPS apps are detected and refused. The phone time is sent, and the server also records when it received it, so payroll can spot a changed clock. Rooted phones can bypass detection; Play Integrity / App Attest would be the next step.</p>
+
+  <p class="q">Where is the token stored?</p>
+  <p class="a">Android Keystore and iOS Keychain through <code>flutter_secure_storage</code>, never in plain storage. It is not copied to other devices.</p>
+
+  <p class="q">How does forced update work, and what if the server is offline?</p>
+  <p class="a">The app compares its version with <code>minSupportedVersion</code> from <code>/app-config</code> (as numbers, so 1.4.2 &lt; 1.4.10). Config is saved on the phone, so the rule still applies offline, and it is refreshed on every start and resume.</p>
+
+  <p class="q">What do you do when a release is bad?</p>
+  <p class="a">Halt the staged rollout (<code>fastlane halt</code>), turn the feature off with its flag, ship a hotfix from the release tag with a higher version code, then widen again. If needed, raise <code>minSupportedVersion</code> to push everyone off the bad version. Stores can't roll back, so this is the plan.</p>
+
+  <p class="q">What if the upload key or iOS certificate is lost or expires?</p>
+  <p class="a">Android: Play App Signing means users are not affected; the account owner requests an upload-key reset. iOS: installed apps keep working; an admin renews the certificate with Fastlane match.</p>
+
+  <p class="q">How do versions work?</p>
+  <p class="a">Name = semantic version from the git tag. Code = minutes since 1 Jan 2024, set by <code>scripts/version.sh</code>, so it always increases and is never edited by hand.</p>
+
+  <p class="q">How is it tested?</p>
+  <p class="a">101 tests: unit tests for the sync queue and distance check, UI tests that walk through every brief point, screenshot tests for English and Arabic, and an on-device test. CI runs them on every pull request.</p>
+
+  <p class="q">Where did the API spec come from?</p>
+  <p class="a">It was written for this project from the brief (<code>mock-api/fieldpulse-mock-api.yaml</code>). All server mapping is in one file (<code>data/api/fieldpulse_api.dart</code>) plus the model <code>fromJson</code> methods, so a real backend only changes those places.</p>
+</section>
+
+<!-- ============================== 10 ============================== -->
+<section class="page">
+  <h2>10. Known limits and handover</h2>
+
+  <h3>Known limits (also in NEXT.md)</h3>
+  <ul>
+    <li><b>Mock API is static:</b> it always returns the same stores and incentives. Duplicate handling by the server is described in the spec, not simulated.</li>
+    <li><b>Store upload</b> (Fastlane supply / pilot / deliver) is written and configured but needs Google Play and Apple developer accounts to run.</li>
+    <li><b>iOS signing</b> is configured (match, schemes, Fastfile) but not executed: needs a paid Apple account and a Mac. CI builds iOS unsigned on macOS.</li>
+    <li><b>Crash reporting key (Sentry DSN)</b> is empty for now, by decision. Crash reporting is fully wired; it starts working as soon as a DSN is added to <code>config/*.json</code>. Settings has a <b>Send a test crash report</b> button (test builds) to check it end to end; without a DSN it says the key is not set.</li>
+    <li><b>iOS background sync</b> timing is decided by the OS and may run late; open/resume/reconnect triggers cover most cases.</li>
+    <li><b>One check-in per store per day</b> is checked on the phone; the server should also enforce it.</li>
+    <li><b>Check-in time</b> is the phone's clock for now; moving to server time is planned.</li>
+    <li><b>Accessibility</b> is covered by automated tests; not yet tested with real TalkBack / VoiceOver users.</li>
+  </ul>
+
+  <h3>With another week</h3>
+  <ol>
+    <li>Contract tests in CI (Prism validation proxy against the YAML).</li>
+    <li>Real cold-start, battery and offline numbers on a mid-range Android 8 phone.</li>
+    <li>Play Integrity / App Attest checks.</li>
+    <li>Testing with real screen-reader users.</li>
+  </ol>
+
+  <h3>What is handed over</h3>
+  <table>
+    <tr><th style="width:30%">Item</th><th>Where</th></tr>
+    <tr><td>Source code, full git history</td><td><code>github.com/gorchevkim-web/fieldPulse</code></td></tr>
+    <tr><td>Demo kit (APK + mock API + helper)</td><td><code>FieldPulse-Demo-Kit.zip</code></td></tr>
+    <tr><td>Mock API spec</td><td><code>mock-api/fieldpulse-mock-api.yaml</code></td></tr>
+    <tr><td>How to run and build</td><td><code>README.md</code>, <code>docs/STEP_BY_STEP_GUIDE.md</code></td></tr>
+    <tr><td>Architecture</td><td><code>ARCHITECTURE.md</code></td></tr>
+    <tr><td>Release process</td><td><code>RELEASE.md</code></td></tr>
+    <tr><td>Next steps</td><td><code>NEXT.md</code></td></tr>
+    <tr><td>Brief checklist</td><td><code>docs/REQUIREMENTS_CHECKLIST.md</code></td></tr>
+    <tr><td>This guide</td><td><code>FieldPulse-Code-Guide.pdf</code></td></tr>
+  </table>
+
+  <h3>After handover, the owner needs to</h3>
+  <ul>
+    <li>Create the upload keystore (<code>./scripts/create-keystore.sh</code>) and back it up safely.</li>
+    <li>Add a Sentry DSN and auth token to <code>config/*.json</code> / CI secrets.</li>
+    <li>Add CI secrets for signing and store upload when Play / Apple accounts exist.</li>
+    <li>Point <code>config/prod.json</code> at the real production API.</li>
+    <li>Developers run from source with <code>./scripts/mock-api.sh</code> and <code>./scripts/run.sh dev</code> (see <code>README.md</code>); <code>./scripts/build-demo-kit.sh</code> rebuilds the demo kit.</li>
+  </ul>
+</section>
+
+<!-- ============================== 11 ============================== -->
+<section class="page">
+  <h2>11. Command reference: every command used in the demo</h2>
+  <p>Run these from the project folder (source code) unless the row says <i>demo kit</i>. Linux and macOS shown; on Windows use Git Bash or WSL for the <code>./scripts/*.sh</code> files.</p>
+
+  <h3>A. One-time setup</h3>
+<pre>flutter pub get                  # download packages
+sudo apt install scrcpy          # optional: show the phone screen on the PC
+adb devices                      # phone plugged in by USB, USB debugging ON: must list 1 device</pre>
+
+  <h3>B. Start the demo from source (3 terminals)</h3>
+<pre># Terminal 1 – mock backend (keep open). Wait for: Prism is listening on http://0.0.0.0:4010
+./scripts/mock-api.sh
+
+# Terminal 2 – run the app on the phone (also connects the phone to the PC backend)
+./scripts/run.sh dev
+
+# Terminal 3 – mirror the phone screen on the PC
+scrcpy</pre>
+  <p>Sign in with <code>rep@fieldpulse.test</code> / <code>secret123</code>.</p>
+
+  <h3>C. Live switches: kill switch, forced update, back to normal</h3>
+<pre>./scripts/mock-config.sh kill-switch    # Incentives tab disappears (feature flag off)
+./scripts/mock-config.sh force-update   # "Update required" screen (minSupportedVersion 99.0.0)
+./scripts/mock-config.sh normal         # everything back to normal
+curl -s localhost:4010/app-config       # see what the backend currently sends</pre>
+  <p>After each switch: go to the phone's Home screen and open the app again (config is re-read on resume).</p>
+  <p><b>Demo kit (no source code):</b></p>
+<pre>node fieldpulse-demo.js start           # start the mock API
+node fieldpulse-demo.js kill-switch
+node fieldpulse-demo.js force-update
+node fieldpulse-demo.js normal</pre>
+
+  <h3>D. Offline test</h3>
+<pre># Terminal 1: press Ctrl+C          -> backend down = no internet. Check in at a store: "Not sent, will retry"
+./scripts/mock-api.sh              # backend back. Today tab -> Sync now: "Sent"</pre>
+
+  <h3>E. Tests, CI and builds</h3>
+<pre>flutter analyze                         # lint
+flutter test                            # all 101 tests
+flutter test --update-goldens test/golden   # only after an intended layout change
+./scripts/ci-local.sh                   # exactly what GitHub CI runs (format, lint, tests, builds)
+./scripts/build.sh staging release      # installable APK for one environment (dev / staging / prod)
+./scripts/build-release.sh              # signed, minified release App Bundle + notes in dist/
+./scripts/build-demo-kit.sh             # rebuild the emulator demo kit (APK + mock + helper)
+./scripts/version.sh name|code          # version name / automatic version code
+./scripts/create-keystore.sh            # create the Android upload key (outside git)
+./scripts/measure-startup.sh com.fieldpulse.app.dev   # cold start time on a phone</pre>
+
+  <h3>F. If something breaks live</h3>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+    <tr><td>App can't reach the server</td><td>Is Terminal 1 still running? Then: <code>adb reverse tcp:4010 tcp:4010</code></td></tr>
+    <tr><td><code>address already in use 4010</code></td><td>An old backend is running: <code>pkill -f "prism mock"</code>, then <code>./scripts/mock-api.sh</code></td></tr>
+    <tr><td>Switch does nothing</td><td><code>curl -s localhost:4010/app-config</code>; if it shows the old value, restart the backend (row above).</td></tr>
+    <tr><td>Still "Update required" after <code>normal</code></td><td>Close the app fully (swipe it away) and open it again.</td></tr>
+    <tr><td>Phone not found</td><td>Unplug, plug in, accept the USB prompt, <code>adb devices</code>.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>
