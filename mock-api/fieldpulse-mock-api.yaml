@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: FieldPulse Mock API
+  version: 1.0.0
+  description: |
+    Mock backend for the FieldPulse field-sales app.
+    Run locally with:  npx @stoplight/prism-cli mock mock-api/fieldpulse-mock-api.yaml
+    NOTE: written from the assignment brief because the original spec file was not supplied.
+    Replace with the official spec when available; endpoint shapes are isolated in lib/data/api/.
+servers:
+  - url: http://localhost:4010
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: rep@fieldpulse.test
+              password: secret123
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiJ9.mock.token
+                expiresAt: '2027-01-31T23:59:59Z'
+                rep:
+                  id: rep-001
+                  name: Omar Haddad
+                  region: Dubai
+        '401':
+          description: Wrong credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: invalid_credentials
+                message: Email or password is wrong
+  /stores:
+    get:
+      operationId: listNearbyStores
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number, format: double }
+        - name: lng
+          in: query
+          required: true
+          schema: { type: number, format: double }
+        - name: radiusM
+          in: query
+          required: false
+          schema: { type: integer, default: 5000 }
+      responses:
+        '200':
+          description: Stores near the rep
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stores]
+                properties:
+                  stores:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Store'
+              example:
+                stores:
+                  - id: st-101
+                    name: Carrefour Mall of the Emirates
+                    nameAr: كارفور مول الإمارات
+                    address: Al Barsha 1, Dubai
+                    lat: 25.1181
+                    lng: 55.2006
+                  - id: st-102
+                    name: Lulu Hypermarket Al Barsha
+                    nameAr: لولو هايبر ماركت البرشاء
+                    address: Al Barsha 1, Dubai
+                    lat: 25.1100
+                    lng: 55.1960
+                  - id: st-103
+                    name: Spinneys Umm Suqeim
+                    nameAr: سبينيس أم سقيم
+                    address: Umm Suqeim 2, Dubai
+                    lat: 25.1420
+                    lng: 55.2050
+                  - id: st-104
+                    name: Waitrose Dubai Mall
+                    nameAr: ويتروز دبي مول
+                    address: Downtown Dubai
+                    lat: 25.1975
+                    lng: 55.2796
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /check-ins:
+    post:
+      operationId: createCheckIn
+      description: |
+        Idempotent. The server stores the Idempotency-Key; a retry with the same key
+        returns the original check-in (200) instead of creating a new one (201).
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      responses:
+        '201':
+          description: Check-in created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+              example:
+                id: ci-90001
+                idempotencyKey: 6f1c2b8e-3d4a-4f6b-9a1e-0c2d3e4f5a6b
+                storeId: st-101
+                checkedInAt: '2026-12-09T09:12:00Z'
+                serverReceivedAt: '2026-12-09T09:12:03Z'
+                status: accepted
+        '200':
+          description: Duplicate, original check-in returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+              example:
+                id: ci-90001
+                idempotencyKey: 6f1c2b8e-3d4a-4f6b-9a1e-0c2d3e4f5a6b
+                storeId: st-101
+                checkedInAt: '2026-12-09T09:12:00Z'
+                serverReceivedAt: '2026-12-09T09:12:03Z'
+                status: accepted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Rejected by server (e.g. outside geofence)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: out_of_range
+                message: Check-in is more than 200 m from the store
+    get:
+      operationId: listCheckIns
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Check-ins for a day
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkIns:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CheckIn'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /incentives/current:
+    get:
+      operationId: getIncentiveProgress
+      responses:
+        '200':
+          description: Incentive progress for the current month
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncentiveProgress'
+              example:
+                month: '2026-12'
+                targetCheckIns: 220
+                achievedCheckIns: 134
+                earnedAmount: 1340
+                potentialAmount: 2600
+                currency: AED
+                tiers:
+                  - threshold: 150
+                    bonus: 500
+                  - threshold: 200
+                    bonus: 800
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /app-config:
+    get:
+      operationId: getAppConfig
+      security: []
+      parameters:
+        - name: platform
+          in: query
+          required: false
+          schema: { type: string, enum: [android, ios] }
+      responses:
+        '200':
+          description: Remote config
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppConfig'
+              example:
+                # demo: ./scripts/mock-config.sh force-update | kill-switch | normal
+                minSupportedVersion: '1.0.0'
+                latestVersion: '1.0.0'
+                storeUrl:
+                  android: https://play.google.com/store/apps/details?id=com.fieldpulse.app
+                  ios: https://apps.apple.com/app/id0000000000
+                featureFlags:
+                  incentives: true
+                  todayVisits: true
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Missing or expired token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: unauthorized
+            message: Token missing or expired
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+    LoginResponse:
+      type: object
+      required: [accessToken, expiresAt, rep]
+      properties:
+        accessToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+        rep:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            region: { type: string }
+    Store:
+      type: object
+      required: [id, name, lat, lng]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        nameAr: { type: string }
+        address: { type: string }
+        lat: { type: number, format: double }
+        lng: { type: number, format: double }
+    CheckInRequest:
+      type: object
+      required: [idempotencyKey, storeId, lat, lng, checkedInAt]
+      properties:
+        idempotencyKey: { type: string, format: uuid }
+        storeId: { type: string }
+        lat: { type: number, format: double }
+        lng: { type: number, format: double }
+        accuracyM: { type: number }
+        distanceM: { type: number }
+        checkedInAt: { type: string, format: date-time }
+    CheckIn:
+      type: object
+      required: [id, idempotencyKey, storeId, checkedInAt, status]
+      properties:
+        id: { type: string }
+        idempotencyKey: { type: string }
+        storeId: { type: string }
+        checkedInAt: { type: string, format: date-time }
+        serverReceivedAt: { type: string, format: date-time }
+        status: { type: string, enum: [accepted, rejected] }
+    IncentiveProgress:
+      type: object
+      required: [month, targetCheckIns, achievedCheckIns, earnedAmount, currency]
+      properties:
+        month: { type: string }
+        targetCheckIns: { type: integer }
+        achievedCheckIns: { type: integer }
+        earnedAmount: { type: number }
+        potentialAmount: { type: number }
+        currency: { type: string }
+        tiers:
+          type: array
+          items:
+            type: object
+            properties:
+              threshold: { type: integer }
+              bonus: { type: number }
+    AppConfig:
+      type: object
+      required: [minSupportedVersion, featureFlags]
+      properties:
+        minSupportedVersion: { type: string }
+        latestVersion: { type: string }
+        storeUrl:
+          type: object
+          properties:
+            android: { type: string }
+            ios: { type: string }
+        featureFlags:
+          type: object
+          additionalProperties: { type: boolean }
