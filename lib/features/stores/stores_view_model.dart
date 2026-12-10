@@ -18,6 +18,19 @@ class StoresViewModel extends ChangeNotifier {
   bool error = false;
   String? checkingInStoreId; // shows a spinner on that store's button
 
+  /// Stores already checked in today: their button shows "Checked in" and is off.
+  Set<String> checkedInToday = {};
+
+  bool isCheckedIn(Store s) => checkedInToday.contains(s.id);
+
+  Future<void> _loadCheckedIn() async {
+    final s = app.session;
+    if (s == null) return;
+    checkedInToday = await app.services.checkIns.checkedInStoreIdsToday(
+      s.repId,
+    );
+  }
+
   Future<void> load() async {
     loading = true;
     error = false;
@@ -26,6 +39,7 @@ class StoresViewModel extends ChangeNotifier {
       final r = await app.guard(() => app.services.stores.nearby());
       stores = r.stores;
       offline = r.fromCache;
+      await _loadCheckedIn();
     } catch (_) {
       error = true;
     }
@@ -46,6 +60,7 @@ class StoresViewModel extends ChangeNotifier {
         store: store,
       );
       if (outcome.isSaved) onCheckedIn();
+      await _loadCheckedIn();
       return outcome;
     } finally {
       checkingInStoreId = null;

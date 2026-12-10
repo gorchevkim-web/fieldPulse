@@ -69,6 +69,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkingIn => 'Getting your location…';
 
   @override
+  String get checkedIn => 'Checked in';
+
+  @override
+  String alreadyCheckedInAt(String store) {
+    return 'Already checked in today at $store';
+  }
+
+  @override
   String metersAway(int distance) {
     return '$distance m away';
   }
@@ -95,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockAlreadyCheckedIn =>
-      'You already checked in at this store in the last 10 minutes.';
+      'You already checked in at this store today.';
 
   @override
   String get blockLocationOff => 'Location is off. Turn it on to check in.';
@@ -233,6 +241,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationFarAway => 'Pretend I am 550 m away';
+
+  @override
+  String get demoStoresHint =>
+      'With real GPS, the demo stores are placed around your location.';
+
+  @override
+  String get demoStoresHere => 'Move demo stores to my location';
+
+  @override
+  String get demoStoresMoved => 'Demo stores moved to your location.';
 
   @override
   String appVersion(String version, String env) {

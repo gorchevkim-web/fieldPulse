@@ -37,7 +37,6 @@ class CheckInRepository {
     required this.telemetry,
     required this.scheduleBackgroundSync,
     this.policy = const GeofencePolicy(),
-    this.duplicateWindow = const Duration(minutes: 10),
   });
 
   final CheckInQueue queue;
@@ -46,16 +45,13 @@ class CheckInRepository {
   final Telemetry telemetry;
   final GeofencePolicy policy;
 
-  /// Same store again within this time = probably a double tap. Blocked.
-  final Duration duplicateWindow;
-
   /// Asks the OS to run a sync when the network is back (WorkManager / BGTask).
   final Future<void> Function() scheduleBackgroundSync;
 
   static const _uuid = Uuid();
 
   /// Steps:
-  ///  1. Block double check-in at the same store within 10 min.
+  ///  1. One check-in per store per day: block a second one (rejected ones don't count).
   ///  2. Take ONE GPS fix.
   ///  3. Apply the 200 m rule.
   ///  4. Save to the local queue with a new idempotency key (works offline).
@@ -66,7 +62,7 @@ class CheckInRepository {
   }) async {
     final last = await queue.lastAtStore(repId, store.id);
     final now = DateTime.now().toUtc();
-    if (last != null && now.difference(last.checkedInAt) < duplicateWindow) {
+    if (last != null && isSameLocalDay(last.checkedInAt, now)) {
       telemetry.checkInFailure(reason: 'already_checked_in', storeId: store.id);
       return const CheckInOutcome.blocked(CheckInBlock.alreadyCheckedIn);
     }
@@ -141,5 +137,24 @@ class CheckInRepository {
     await syncNow(repId);
   }
 
+  /// "Sync now" button: the rep asked, so skip the backoff wait for failed rows.
+  /// Automatic (background) syncs keep the backoff to save battery and data.
+  Future<SyncResult> syncAllNow(String repId) async {
+    await queue.retryAllNow(repId);
+    return syncNow(repId);
+  }
+
+  /// Store ids the rep already checked in at today (not counting rejected ones).
+  Future<Set<String>> checkedInStoreIdsToday(String repId) async => {
+    for (final c in await today(repId))
+      if (c.status != SyncStatus.rejected) c.storeId,
+  };
+
   Future<int> unsyncedCount(String repId) => queue.countUnsynced(repId);
+}
+
+/// True when both moments fall on the same calendar day on this phone.
+bool isSameLocalDay(DateTime a, DateTime b) {
+  final x = a.toLocal(), y = b.toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
 }

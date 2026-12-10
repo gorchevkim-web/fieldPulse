@@ -102,34 +102,49 @@ class _StoresScreenState extends State<StoresScreen> {
                         Align(
                           alignment: AlignmentDirectional
                               .centerEnd, // flips in Arabic (RTL)
-                          child: Semantics(
-                            button: true,
-                            label: t.checkInAt(item.store.displayName(lang)),
-                            excludeSemantics: true,
-                            child: FilledButton.icon(
-                              key: Key('checkin.${item.store.id}'),
-                              onPressed: vm.checkingInStoreId == null
-                                  ? () => _checkIn(item)
-                                  : null,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                              ),
-                              icon: vm.checkingInStoreId == item.store.id
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.pin_drop),
-                              label: Text(
-                                vm.checkingInStoreId == item.store.id
-                                    ? t.checkingIn
-                                    : t.checkIn,
-                              ),
-                            ),
-                          ),
+                          child: vm.isCheckedIn(item.store)
+                              ? _CheckedInButton(
+                                  key: Key('checkin.${item.store.id}'),
+                                  label: t.checkedIn,
+                                  semanticsLabel: t.alreadyCheckedInAt(
+                                    item.store.displayName(lang),
+                                  ),
+                                )
+                              : Semantics(
+                                  button: true,
+                                  label: t.checkInAt(
+                                    item.store.displayName(lang),
+                                  ),
+                                  // excludeSemantics hides the button's own tap action,
+                                  // so give TalkBack / VoiceOver the tap here.
+                                  onTap: vm.checkingInStoreId == null
+                                      ? () => _checkIn(item)
+                                      : null,
+                                  excludeSemantics: true,
+                                  child: FilledButton.icon(
+                                    key: Key('checkin.${item.store.id}'),
+                                    onPressed: vm.checkingInStoreId == null
+                                        ? () => _checkIn(item)
+                                        : null,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    icon: vm.checkingInStoreId == item.store.id
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.pin_drop),
+                                    label: Text(
+                                      vm.checkingInStoreId == item.store.id
+                                          ? t.checkingIn
+                                          : t.checkIn,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ],
                     ),
@@ -141,4 +156,27 @@ class _StoresScreenState extends State<StoresScreen> {
       },
     );
   }
+}
+
+/// Shown instead of "Check in" when the rep already checked in at this store today.
+class _CheckedInButton extends StatelessWidget {
+  const _CheckedInButton({
+    super.key,
+    required this.label,
+    required this.semanticsLabel,
+  });
+  final String label;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: semanticsLabel,
+    excludeSemantics: true,
+    child: FilledButton.tonalIcon(
+      onPressed: null,
+      style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+      icon: const Icon(Icons.check_circle),
+      label: Text(label),
+    ),
+  );
 }

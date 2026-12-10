@@ -69,6 +69,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkingIn => 'جارٍ تحديد موقعك…';
 
   @override
+  String get checkedIn => 'تم تسجيل الحضور';
+
+  @override
+  String alreadyCheckedInAt(String store) {
+    return 'تم تسجيل الحضور اليوم في $store';
+  }
+
+  @override
   String metersAway(int distance) {
     return 'على بعد $distance م';
   }
@@ -94,8 +102,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockMocked => 'تم اكتشاف موقع مزيف. أوقف تطبيقات الموقع الوهمي.';
 
   @override
-  String get blockAlreadyCheckedIn =>
-      'لقد سجلت حضورك في هذا المتجر خلال آخر 10 دقائق.';
+  String get blockAlreadyCheckedIn => 'لقد سجلت حضورك في هذا المتجر اليوم.';
 
   @override
   String get blockLocationOff => 'خدمة الموقع متوقفة. شغّلها لتسجيل الحضور.';
@@ -238,6 +245,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locationFarAway => 'افترض أنني على بعد 550 م';
+
+  @override
+  String get demoStoresHint =>
+      'مع GPS الحقيقي، توضع المتاجر التجريبية حول موقعك.';
+
+  @override
+  String get demoStoresHere => 'انقل المتاجر التجريبية إلى موقعي';
+
+  @override
+  String get demoStoresMoved => 'تم نقل المتاجر التجريبية إلى موقعك.';
 
   @override
   String appVersion(String version, String env) {

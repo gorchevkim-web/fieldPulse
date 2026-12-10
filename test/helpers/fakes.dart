@@ -66,6 +66,12 @@ class FakeApi extends FieldPulseApi {
   FakeApi() : super(baseUrl: 'http://fake', tokenProvider: () async => 't0k3n');
 
   bool offline = false;
+
+  /// Server answers 422 to every check-in (e.g. its own geofence check failed).
+  bool rejectCheckIns = false;
+
+  /// Every call answers 401, like an expired token.
+  bool unauthorized = false;
   AppConfig config = const AppConfig(
     minSupportedVersion: '1.0.0',
     latestVersion: '1.0.0',
@@ -77,6 +83,9 @@ class FakeApi extends FieldPulseApi {
 
   void _checkNet() {
     if (offline) throw ApiException(ApiErrorKind.network, 'offline');
+    if (unauthorized) {
+      throw ApiException(ApiErrorKind.unauthorized, 'expired', statusCode: 401);
+    }
   }
 
   @override
@@ -97,6 +106,9 @@ class FakeApi extends FieldPulseApi {
   @override
   Future<String?> sendCheckIn(CheckIn checkIn) async {
     _checkNet();
+    if (rejectCheckIns) {
+      throw ApiException(ApiErrorKind.rejected, 'too far', statusCode: 422);
+    }
     sentKeys.add(checkIn.idempotencyKey);
     return 'srv-${checkIn.id.substring(0, 4)}';
   }
@@ -132,8 +144,36 @@ class MemorySessionStore implements SessionStore {
   Future<void> clear() async => session = null;
 }
 
+/// Location service that counts how often the app asks for a position
+/// (used to prove there is no continuous GPS).
+class CountingLocationService extends LocationService {
+  CountingLocationService({super.mode});
+  int checkInFixes = 0;
+  int roughFixes = 0;
+
+  @override
+  Future<RepLocation> positionForCheckIn(Store store) {
+    checkInFixes++;
+    return super.positionForCheckIn(store);
+  }
+
+  @override
+  Future<RepLocation> roughPosition() {
+    roughFixes++;
+    return super.roughPosition();
+  }
+}
+
 /// Builds the full AppServices with fakes, exactly like the real app wires it.
-Future<({AppServices services, FakeApi api})> buildTestServices({
+Future<
+  ({
+    AppServices services,
+    FakeApi api,
+    MemorySessionStore sessionStore,
+    CountingLocationService location,
+  })
+>
+buildTestServices({
   Session? loggedIn,
   LocationMode locationMode = LocationMode.atStore,
 }) async {
@@ -142,7 +182,8 @@ Future<({AppServices services, FakeApi api})> buildTestServices({
   final cache = CacheStore(db);
   final queue = CheckInQueue(db);
   final telemetry = Telemetry(enabled: false);
-  final location = LocationService(mode: locationMode);
+  final location = CountingLocationService(mode: locationMode);
+  final sessionStore = MemorySessionStore(loggedIn);
   const env = Env(
     flavor: Flavor.dev,
     apiBaseUrl: 'http://fake',
@@ -153,7 +194,7 @@ Future<({AppServices services, FakeApi api})> buildTestServices({
   final services = AppServices(
     env: env,
     telemetry: telemetry,
-    auth: AuthRepository(api: api, store: MemorySessionStore(loggedIn)),
+    auth: AuthRepository(api: api, store: sessionStore),
     stores: StoreRepository(api: api, cache: cache, location: location),
     checkIns: CheckInRepository(
       queue: queue,
@@ -171,5 +212,10 @@ Future<({AppServices services, FakeApi api})> buildTestServices({
     settings: SettingsRepository(cache),
     location: location,
   );
-  return (services: services, api: api);
+  return (
+    services: services,
+    api: api,
+    sessionStore: sessionStore,
+    location: location,
+  );
 }

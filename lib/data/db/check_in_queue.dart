@@ -114,6 +114,14 @@ class CheckInQueue {
     whereArgs: [id],
   );
 
+  /// Rep taps "Sync now": every failed row of this rep is due now, no waiting.
+  Future<void> retryAllNow(String repId) => _db.update(
+    _table,
+    {'next_attempt_at': null},
+    where: "rep_id = ? AND status = 'failed'",
+    whereArgs: [repId],
+  );
+
   /// Today's visits, in local time, newest first.
   Future<List<CheckIn>> forDay(String repId, DateTime localDay) async {
     final start = DateTime(localDay.year, localDay.month, localDay.day);
