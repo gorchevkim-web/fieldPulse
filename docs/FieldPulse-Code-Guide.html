@@ -63,10 +63,11 @@
     <li>How to run the demo on a laptop emulator, and the demo script</li>
     <li>Questions a reviewer may ask, with answers</li>
     <li>Known limits and handover</li>
+    <li>Command reference: every command used in the demo</li>
   </ol>
   <div class="box" style="margin-top:24px">
     <b>Key facts:</b> Flutter (one code base for Android and iOS) · App name <b>FieldPulse</b> · App id
-    <code>com.fieldpulse.app</code> · Android 8+ / iOS 15+ · English and Arabic · 100 automated tests, all passing ·
+    <code>com.fieldpulse.app</code> · Android 8+ / iOS 15+ · English and Arabic · 101 automated tests, all passing ·
     Repository: <code>github.com/gorchevkim-web/fieldPulse</code>
   </div>
 </section>
@@ -331,7 +332,7 @@ android/, ios/           flavours/schemes, signing, Fastlane lanes
 <!-- ============================== 7 ============================== -->
 <section class="page">
   <h2>7. Testing: every point of the brief and its test</h2>
-  <p><b>100 automated tests, all passing.</b> Run them all with <code>flutter test</code>.</p>
+  <p><b>101 automated tests, all passing.</b> Run them all with <code>flutter test</code>.</p>
   <table>
     <tr><th>Type</th><th>File</th><th>What it covers</th></tr>
     <tr><td>Unit</td><td><code>test/unit/sync_queue_test.dart</code></td><td>Sync queue: retries, backoff, claim, no double send, 401, rejected, app killed mid-send</td></tr>
@@ -423,7 +424,7 @@ android/, ios/           flavours/schemes, signing, Fastlane lanes
     <tr><td>10</td><td>Second terminal in the kit folder: <code>node fieldpulse-demo.js kill-switch</code> → emulator Home → open the app again</td><td class="say">"Incentives tab is gone: remote kill switch, no new release needed."</td></tr>
     <tr><td>11</td><td><code>node fieldpulse-demo.js force-update</code> → Home → open the app</td><td class="say">"This version is too old: <i>Update required</i>. It can't be skipped, and saved check-ins are kept."</td></tr>
     <tr><td>12</td><td><code>node fieldpulse-demo.js normal</code> → Home → open the app</td><td class="say">"Back to normal."</td></tr>
-    <tr><td>13</td><td>Show sections 4, 6 and 7 of this guide (or the code: <code>sync_engine.dart</code>, <code>ci.yml</code>, <code>build-release.sh</code>, <code>RELEASE.md</code>)</td><td class="say">"100 automated tests cover every point of the brief; one command builds the signed release."</td></tr>
+    <tr><td>13</td><td>Show sections 4, 6 and 7 of this guide (or the code: <code>sync_engine.dart</code>, <code>ci.yml</code>, <code>build-release.sh</code>, <code>RELEASE.md</code>)</td><td class="say">"101 automated tests cover every point of the brief; one command builds the signed release."</td></tr>
   </table>
   <div class="warn">With real GPS the first store is placed exactly where the emulator is, and the others keep their real
   distances (the next one is about 1 km away), so step 4 is always refused and step 2 always accepted.
@@ -474,7 +475,7 @@ android/, ios/           flavours/schemes, signing, Fastlane lanes
   <p class="a">Name = semantic version from the git tag. Code = minutes since 1 Jan 2024, set by <code>scripts/version.sh</code>, so it always increases and is never edited by hand.</p>
 
   <p class="q">How is it tested?</p>
-  <p class="a">100 tests: unit tests for the sync queue and distance check, UI tests that walk through every brief point, screenshot tests for English and Arabic, and an on-device test. CI runs them on every pull request.</p>
+  <p class="a">101 tests: unit tests for the sync queue and distance check, UI tests that walk through every brief point, screenshot tests for English and Arabic, and an on-device test. CI runs them on every pull request.</p>
 
   <p class="q">Where did the API spec come from?</p>
   <p class="a">It was written for this project from the brief (<code>mock-api/fieldpulse-mock-api.yaml</code>). All server mapping is in one file (<code>data/api/fieldpulse_api.dart</code>) plus the model <code>fromJson</code> methods, so a real backend only changes those places.</p>
@@ -489,7 +490,7 @@ android/, ios/           flavours/schemes, signing, Fastlane lanes
     <li><b>Mock API is static:</b> it always returns the same stores and incentives. Duplicate handling by the server is described in the spec, not simulated.</li>
     <li><b>Store upload</b> (Fastlane supply / pilot / deliver) is written and configured but needs Google Play and Apple developer accounts to run.</li>
     <li><b>iOS signing</b> is configured (match, schemes, Fastfile) but not executed: needs a paid Apple account and a Mac. CI builds iOS unsigned on macOS.</li>
-    <li><b>Crash reporting key (Sentry DSN)</b> is empty for now, by decision. Crash reporting is fully wired; it starts working as soon as a DSN is added to <code>config/*.json</code>.</li>
+    <li><b>Crash reporting key (Sentry DSN)</b> is empty for now, by decision. Crash reporting is fully wired; it starts working as soon as a DSN is added to <code>config/*.json</code>. Settings has a <b>Send a test crash report</b> button (test builds) to check it end to end; without a DSN it says the key is not set.</li>
     <li><b>iOS background sync</b> timing is decided by the OS and may run late; open/resume/reconnect triggers cover most cases.</li>
     <li><b>One check-in per store per day</b> is checked on the phone; the server should also enforce it.</li>
     <li><b>Check-in time</b> is the phone's clock for now; moving to server time is planned.</li>
@@ -526,6 +527,66 @@ android/, ios/           flavours/schemes, signing, Fastlane lanes
     <li>Point <code>config/prod.json</code> at the real production API.</li>
     <li>Developers run from source with <code>./scripts/mock-api.sh</code> and <code>./scripts/run.sh dev</code> (see <code>README.md</code>); <code>./scripts/build-demo-kit.sh</code> rebuilds the demo kit.</li>
   </ul>
+</section>
+
+<!-- ============================== 11 ============================== -->
+<section class="page">
+  <h2>11. Command reference: every command used in the demo</h2>
+  <p>Run these from the project folder (source code) unless the row says <i>demo kit</i>. Linux and macOS shown; on Windows use Git Bash or WSL for the <code>./scripts/*.sh</code> files.</p>
+
+  <h3>A. One-time setup</h3>
+<pre>flutter pub get                  # download packages
+sudo apt install scrcpy          # optional: show the phone screen on the PC
+adb devices                      # phone plugged in by USB, USB debugging ON: must list 1 device</pre>
+
+  <h3>B. Start the demo from source (3 terminals)</h3>
+<pre># Terminal 1 – mock backend (keep open). Wait for: Prism is listening on http://0.0.0.0:4010
+./scripts/mock-api.sh
+
+# Terminal 2 – run the app on the phone (also connects the phone to the PC backend)
+./scripts/run.sh dev
+
+# Terminal 3 – mirror the phone screen on the PC
+scrcpy</pre>
+  <p>Sign in with <code>rep@fieldpulse.test</code> / <code>secret123</code>.</p>
+
+  <h3>C. Live switches: kill switch, forced update, back to normal</h3>
+<pre>./scripts/mock-config.sh kill-switch    # Incentives tab disappears (feature flag off)
+./scripts/mock-config.sh force-update   # "Update required" screen (minSupportedVersion 99.0.0)
+./scripts/mock-config.sh normal         # everything back to normal
+curl -s localhost:4010/app-config       # see what the backend currently sends</pre>
+  <p>After each switch: go to the phone's Home screen and open the app again (config is re-read on resume).</p>
+  <p><b>Demo kit (no source code):</b></p>
+<pre>node fieldpulse-demo.js start           # start the mock API
+node fieldpulse-demo.js kill-switch
+node fieldpulse-demo.js force-update
+node fieldpulse-demo.js normal</pre>
+
+  <h3>D. Offline test</h3>
+<pre># Terminal 1: press Ctrl+C          -> backend down = no internet. Check in at a store: "Not sent, will retry"
+./scripts/mock-api.sh              # backend back. Today tab -> Sync now: "Sent"</pre>
+
+  <h3>E. Tests, CI and builds</h3>
+<pre>flutter analyze                         # lint
+flutter test                            # all 101 tests
+flutter test --update-goldens test/golden   # only after an intended layout change
+./scripts/ci-local.sh                   # exactly what GitHub CI runs (format, lint, tests, builds)
+./scripts/build.sh staging release      # installable APK for one environment (dev / staging / prod)
+./scripts/build-release.sh              # signed, minified release App Bundle + notes in dist/
+./scripts/build-demo-kit.sh             # rebuild the emulator demo kit (APK + mock + helper)
+./scripts/version.sh name|code          # version name / automatic version code
+./scripts/create-keystore.sh            # create the Android upload key (outside git)
+./scripts/measure-startup.sh com.fieldpulse.app.dev   # cold start time on a phone</pre>
+
+  <h3>F. If something breaks live</h3>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+    <tr><td>App can't reach the server</td><td>Is Terminal 1 still running? Then: <code>adb reverse tcp:4010 tcp:4010</code></td></tr>
+    <tr><td><code>address already in use 4010</code></td><td>An old backend is running: <code>pkill -f "prism mock"</code>, then <code>./scripts/mock-api.sh</code></td></tr>
+    <tr><td>Switch does nothing</td><td><code>curl -s localhost:4010/app-config</code>; if it shows the old value, restart the backend (row above).</td></tr>
+    <tr><td>Still "Update required" after <code>normal</code></td><td>Close the app fully (swipe it away) and open it again.</td></tr>
+    <tr><td>Phone not found</td><td>Unplug, plug in, accept the USB prompt, <code>adb devices</code>.</td></tr>
+  </table>
 </section>
 
 </body>
