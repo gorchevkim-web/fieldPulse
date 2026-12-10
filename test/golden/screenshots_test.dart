@@ -20,7 +20,12 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
 
-        final t = await buildTestServices(loggedIn: testSession);
+        // Fixed time (10:00 today) so the check-in time on Today never changes.
+        final n = DateTime.now();
+        final t = await buildTestServices(
+          loggedIn: testSession,
+          clock: () => DateTime(n.year, n.month, n.day, 10),
+        );
         await t.services.settings.setLanguage(lang);
         // One check-in so the Today screen has content.
         await t.services.checkIns.checkIn(

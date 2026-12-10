@@ -176,6 +176,7 @@ Future<
 buildTestServices({
   Session? loggedIn,
   LocationMode locationMode = LocationMode.atStore,
+  DateTime Function()? clock,
 }) async {
   final db = await openTestDb();
   final api = FakeApi();
@@ -206,6 +207,7 @@ buildTestServices({
       location: location,
       telemetry: telemetry,
       scheduleBackgroundSync: () async {},
+      clock: clock,
     ),
     incentives: IncentiveRepository(api: api, cache: cache),
     config: ConfigRepository(api: api, cache: cache),

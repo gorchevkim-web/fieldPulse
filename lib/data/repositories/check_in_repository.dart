@@ -37,13 +37,17 @@ class CheckInRepository {
     required this.telemetry,
     required this.scheduleBackgroundSync,
     this.policy = const GeofencePolicy(),
-  });
+    DateTime Function()? clock,
+  }) : _now = clock ?? DateTime.now;
 
   final CheckInQueue queue;
   final SyncEngine engine;
   final LocationService location;
   final Telemetry telemetry;
   final GeofencePolicy policy;
+
+  /// Current time. Tests pass a fixed clock so screenshots don't change minute to minute.
+  final DateTime Function() _now;
 
   /// Asks the OS to run a sync when the network is back (WorkManager / BGTask).
   final Future<void> Function() scheduleBackgroundSync;
@@ -61,7 +65,7 @@ class CheckInRepository {
     required Store store,
   }) async {
     final last = await queue.lastAtStore(repId, store.id);
-    final now = DateTime.now().toUtc();
+    final now = _now().toUtc();
     if (last != null && isSameLocalDay(last.checkedInAt, now)) {
       telemetry.checkInFailure(reason: 'already_checked_in', storeId: store.id);
       return const CheckInOutcome.blocked(CheckInBlock.alreadyCheckedIn);
@@ -123,8 +127,7 @@ class CheckInRepository {
     return CheckInOutcome.saved((await queue.byId(checkIn.id)) ?? checkIn);
   }
 
-  Future<List<CheckIn>> today(String repId) =>
-      queue.forDay(repId, DateTime.now());
+  Future<List<CheckIn>> today(String repId) => queue.forDay(repId, _now());
 
   Future<SyncResult> syncNow(String repId) async {
     final r = await engine.syncNow(repId);
