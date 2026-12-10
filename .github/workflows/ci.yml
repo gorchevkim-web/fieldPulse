@@ -1,0 +1,90 @@
+# CI: runs on every pull request (and on pushes to main).
+# Steps = lint, unit + UI tests, build. Same as ./scripts/ci-local.sh.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.47.5"
+
+jobs:
+  test:
+    name: Lint + tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - name: Lint (flutter analyze)
+        run: flutter analyze
+      - name: Unit, UI and screenshot tests
+        run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/lcov.info
+
+  build-android:
+    name: Build Android (all flavours)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        flavor: [dev, staging, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Debug build on PRs: proves every flavour compiles. No signing secrets needed.
+      - run: >
+          flutter build apk --debug --flavor ${{ matrix.flavor }}
+          --dart-define-from-file=config/${{ matrix.flavor }}.json
+          --build-number=$(./scripts/version.sh code)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.flavor }}
+          path: build/app/outputs/flutter-apk/app-${{ matrix.flavor }}-debug.apk
+          retention-days: 7
+
+  build-ios:
+    name: Build iOS (no signing)
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: >
+          flutter build ios --debug --no-codesign --flavor dev
+          --dart-define-from-file=config/dev.json

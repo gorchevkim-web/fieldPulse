@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "prod",
+  "API_BASE_URL": "https://api.fieldpulse.example",
+  "SENTRY_DSN": "",
+  "CERT_PINS": ""
+}
